@@ -7,6 +7,7 @@
 	import { RiInformationLine } from 'remixicon-svelte';
 	import { tick } from 'svelte';
 	import { timer } from '$lib/timer.svelte';
+	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 
 	async function resetAndFocus() {
 		timer.resetTimer();
@@ -37,41 +38,19 @@
 	}}
 />
 
+<HelpMenu 
+	shortcuts={[
+		{ key: '↵', label: 'Start / Next Field' },
+		{ key: 'Space', label: 'Pause / Resume' },
+		{ key: 'r', label: 'Reset Timer' },
+		{ key: 'i', label: 'Focus Topic' },
+	]} 
+/>
+
 <div class="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
 	<Card.Root class="w-87.5">
 		<Card.Header>
-			<Card.Title class="flex items-center justify-between">
-				Timer
-				<Tooltip.Root>
-					<Tooltip.Trigger>
-						<RiInformationLine
-							class="h-4 w-4 text-muted-foreground transition-colors hover:text-foreground"
-						/>
-					</Tooltip.Trigger>
-					<Tooltip.Content>
-						<div class="space-y-1.5 text-sm">
-							<p>
-								<kbd
-									class="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground"
-									>↵ Enter</kbd
-								> to jump / start
-							</p>
-							<p>
-								<kbd
-									class="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground"
-									>Space</kbd
-								> to pause
-							</p>
-							<p>
-								<kbd
-									class="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground"
-									>r</kbd
-								> to reset
-							</p>
-						</div>
-					</Tooltip.Content>
-				</Tooltip.Root>
-			</Card.Title>
+			<Card.Title>Timer</Card.Title>
 			<Card.Description>Focus session</Card.Description>
 		</Card.Header>
 		<Card.Content class="space-y-4">

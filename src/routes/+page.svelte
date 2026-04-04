@@ -2,6 +2,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { RiTimerLine, RiArrowRightLine, RiToolsFill } from 'remixicon-svelte';
 	import { Button } from '$lib/components/ui/button';
+	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 
 	const tools = [
 		{
@@ -27,6 +28,8 @@
 		}
 	];
 </script>
+
+<HelpMenu />
 
 <div class="flex min-h-screen flex-col items-center bg-zinc-50 px-4 py-16 dark:bg-zinc-950">
 	<header class="mb-16 text-center">

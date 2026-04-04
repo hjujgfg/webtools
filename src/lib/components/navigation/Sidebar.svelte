@@ -26,12 +26,12 @@
 	];
 
 	function handleKeydown(e: KeyboardEvent) {
-		// Open sidebar on '/' if not in an input
-		if (e.key === '/' && !isOpen) {
+		// Toggle sidebar on '/' if not in an input
+		if (e.key === '/') {
 			const target = e.target as HTMLElement;
 			if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
 				e.preventDefault();
-				isOpen = true;
+				isOpen = !isOpen;
 			}
 			return;
 		}
@@ -125,7 +125,7 @@
 							{parts}
 						{:else}
 							<span>
-								{parts.before}<span class="underline underline-offset-2 decoration-zinc-400 dark:decoration-zinc-600">{parts.char}</span>{parts.after}
+								{parts.before}<span class="underline underline-offset-4 decoration-yellow-500 decoration-2 font-bold text-zinc-900 dark:text-zinc-50">{parts.char}</span>{parts.after}
 							</span>
 						{/if}
 					</a>
