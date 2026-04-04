@@ -1,42 +1,70 @@
-# sv
+# Webtools
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A modular suite of utility applications built to streamline daily tasks. This repository is an evolving collection of tools designed for productivity and efficiency, currently centered around a high-precision focus timer.
 
-## Creating a project
+## 🛠️ Current Tools
 
-If you're seeing this, you've probably already done this step. Congrats!
+### Focus Timer (`/timer`)
+A polished, keyboard-centric Pomodoro-style timer for deep work sessions.
+- **Session Tracking:** Set custom topics and durations for your focus blocks.
+- **Overtime Mode:** Automatically tracks how long you've gone past your goal.
+- **Keyboard Optimized:** Full shortcut support (`Enter` to jump/start, `Space` to pause, `r` to reset).
+- **Visual Feedback:** Animated "caution stripe" progress bar that shifts state based on activity.
 
-```sh
-# create a new project
-npx sv create my-app
+## 🚀 The Vision
+This project is a work-in-progress. The goal is to build a comprehensive suite of "daily drivers"—small, fast, and reliable web tools that solve specific recurring problems without the bloat of larger platforms. 
+
+**Upcoming tools may include:**
+- Unit converters & formatters
+- Code snippet managers
+- Quick-math utilities
+- JSON/Data transformers
+
+## 💻 Tech Stack
+
+- **Framework:** [SvelteKit 5](https://svelte.dev/) (utilizing Runes for reactive state)
+- **Styling:** [Tailwind CSS 4](https://tailwindcss.com/)
+- **Components:** [Bits UI](https://www.bits-ui.com/) (Radix UI primitives for Svelte)
+- **Icons:** [Remix Icon](https://remixicon.com/)
+- **Runtime:** [Vite](https://vitejs.dev/)
+
+## 🛠️ Development
+
+### Setup
+```bash
+npm install
 ```
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@0.13.0 create --template minimal --types ts --add prettier vitest="usages:unit,component" tailwindcss="plugins:none" playwright mdsvex --install npm ./
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
+### Run Development Server
+```bash
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
-
-To create a production version of your app:
-
-```sh
+### Build for Production
+```bash
 npm run build
 ```
 
-You can preview the production build with `npm run preview`.
+## 🌐 Deployment (Production)
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+The current deployment process is handled manually on the production server.
+
+1. **Pull the latest changes:**
+   ```bash
+   git pull origin main
+   ```
+2. **Install dependencies (if needed):**
+   ```bash
+   npm ci
+   ```
+3. **Rebuild the application:**
+   ```bash
+   npm run build
+   ```
+4. **Restart the systemd service:**
+   ```bash
+   sudo systemctl restart webtools.service
+   ```
+
+---
+*Built with SvelteKit 5.*
