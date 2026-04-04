@@ -27,7 +27,7 @@ class Timer {
 			.padStart(2, '0')
 	);
 	seconds = $derived((this.absTime % 60).toString().padStart(2, '0'));
-	progress = $derived((this.absTime / (this.inputMinutes * 60)) * 100);
+	progress = $derived(this.currentState === 'idle' ? 0 : (this.absTime / (this.inputMinutes * 60)) * 100);
 
 	toggleTimer() {
 		if (this.currentState === 'idle' || this.currentState === 'paused') {
