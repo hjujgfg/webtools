@@ -12,8 +12,9 @@
 	import { page } from '$app/state';
 	import { fade, fly } from 'svelte/transition';
 	import { goto } from '$app/navigation';
+	import SettingsMenu from './SettingsMenu.svelte';
 
-	let isOpen = $state(false);
+	let activeMenu = $state<'none' | 'sidebar' | 'settings'>('none');
 
 	const navItems = [
 		{ title: 'Dashboard', href: '/', icon: RiLayoutMasonryLine, shortcut: 'd' },
@@ -31,24 +32,32 @@
 			const target = e.target as HTMLElement;
 			if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
 				e.preventDefault();
-				isOpen = !isOpen;
+				if (activeMenu === 'sidebar') {
+					activeMenu = 'none';
+				} else {
+					activeMenu = 'sidebar';
+				}
 			}
 			return;
 		}
 
 		// Sidebar-specific shortcuts when open
-		if (isOpen) {
+		if (activeMenu === 'sidebar') {
 			if (e.key === 'Escape') {
-				isOpen = false;
+				activeMenu = 'none';
 				return;
 			}
 
 			const item = navItems.find((i) => i.shortcut === e.key.toLowerCase());
 			if (item) {
 				e.preventDefault();
-				isOpen = false;
+				activeMenu = 'none';
 				goto(item.href);
 			}
+		}
+
+		if (activeMenu === 'settings' && e.key === 'Escape') {
+			activeMenu = 'none';
 		}
 	}
 
@@ -72,20 +81,20 @@
 	<Button 
 		variant="outline" 
 		size="icon" 
-		onclick={() => isOpen = true}
+		onclick={() => activeMenu = 'sidebar'}
 		class="h-10 w-10 rounded-full shadow-md bg-white/80 backdrop-blur dark:bg-zinc-900/80 border-zinc-200 dark:border-zinc-800"
 	>
 		<RiMenuLine class="h-5 w-5 text-zinc-900 dark:text-zinc-50" />
 	</Button>
 </div>
 
-{#if isOpen}
+{#if activeMenu === 'sidebar'}
 	<!-- Backdrop -->
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div 
 		class="fixed inset-0 z-50 bg-zinc-950/40 backdrop-blur-sm transition-opacity"
-		onclick={() => isOpen = false}
+		onclick={() => activeMenu = 'none'}
 		transition:fade={{ duration: 200 }}
 	></div>
 
@@ -102,7 +111,7 @@
 					</div>
 					<h2 class="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Webtools</h2>
 				</div>
-				<Button variant="ghost" size="icon" onclick={() => isOpen = false} class="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+				<Button variant="ghost" size="icon" onclick={() => activeMenu = 'none'} class="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
 					<RiCloseLine class="h-6 w-6" />
 				</Button>
 			</div>
@@ -113,7 +122,7 @@
 					{@const parts = renderTitle(item.title, item.shortcut)}
 					<a
 						href={item.href}
-						onclick={() => isOpen = false}
+						onclick={() => activeMenu = 'none'}
 						class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300"
 						class:bg-zinc-100={page.url.pathname === item.href}
 						class:text-zinc-900={page.url.pathname === item.href}
@@ -151,10 +160,18 @@
 				>
 					<RiGithubFill class="h-5 w-5" />
 				</a>
-				<Button variant="ghost" size="icon" class="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" aria-label="Settings">
+				<Button 
+					variant="ghost" 
+					size="icon" 
+					class="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100" 
+					aria-label="Settings"
+					onclick={() => activeMenu = 'settings'}
+				>
 					<RiSettings4Line class="h-5 w-5" />
 				</Button>
 			</div>
 		</div>
 	</aside>
 {/if}
+
+<SettingsMenu isOpen={activeMenu === 'settings'} onclose={() => activeMenu = 'none'} />
