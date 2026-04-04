@@ -27,6 +27,13 @@
 			e.preventDefault();
 			resetAndFocus();
 		}
+		if (e.key === 'i' && !timer.isLocked) {
+			const target = e.target as HTMLElement;
+			if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+				e.preventDefault();
+				document.getElementById('topic')?.focus();
+			}
+		}
 	}}
 />
 
@@ -76,7 +83,10 @@
 					disabled={timer.isLocked}
 					placeholder="What are you working on?"
 					autofocus
-					onkeydown={(e) => e.key === 'Enter' && document.getElementById('duration')?.focus()}
+					onkeydown={(e) => {
+						if (e.key === 'Enter') document.getElementById('duration')?.focus();
+						if (e.key === 'Escape') (e.target as HTMLElement).blur();
+					}}
 				/>
 			</div>
 			<div class="space-y-2">
@@ -87,8 +97,10 @@
 					min="1"
 					bind:value={timer.inputMinutes}
 					disabled={timer.isLocked}
-					onkeydown={(e) =>
-						e.key === 'Enter' && timer.currentState !== 'running' && timer.toggleTimer()}
+					onkeydown={(e) => {
+						if (e.key === 'Enter' && timer.currentState !== 'running') timer.toggleTimer();
+						if (e.key === 'Escape') (e.target as HTMLElement).blur();
+					}}
 				/>
 			</div>
 
