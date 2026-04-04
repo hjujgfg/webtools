@@ -5,72 +5,27 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { RiInformationLine } from 'remixicon-svelte';
-	import { onDestroy, tick } from 'svelte';
-	import { Root, Trigger } from '$lib/components/ui/accordion';
+	import { tick } from 'svelte';
+	import { timer } from '$lib/timer.svelte';
 
-	type TimerState = 'idle' | 'running' | 'paused';
-
-	let inputMinutes = $state(25);
-	let timeLeft = $state(1500);
-	let topic = $state('');
-	let currentState: TimerState = $state('idle');
-	let timerInterval: ReturnType<typeof setInterval>;
-
-	let isLocked = $derived(currentState !== 'idle');
-	let isOvertime = $derived(timeLeft < 0);
-	let absTime = $derived(Math.abs(timeLeft));
-	let minutes = $derived(
-		Math.floor(absTime / 60)
-			.toString()
-			.padStart(2, '0')
-	);
-	let seconds = $derived((absTime % 60).toString().padStart(2, '0'));
-	let progress = $derived((absTime / (inputMinutes * 60)) * 100);
-
-	$effect(() => {
-		if (!isLocked && inputMinutes > 0) {
-			timeLeft = inputMinutes * 60;
-		}
-	});
-
-	function startInterval() {
-		timerInterval = setInterval(() => {
-			timeLeft--;
-		}, 1000);
-	}
-
-	function toggleTimer() {
-		if (currentState === 'idle' || currentState === 'paused') {
-			currentState = 'running';
-			startInterval();
-		} else if (currentState === 'running') {
-			currentState = 'paused';
-			clearInterval(timerInterval);
-		}
-	}
-
-	function resetTimer() {
-		clearInterval(timerInterval);
-		currentState = 'idle';
-		timeLeft = inputMinutes * 60;
+	async function resetAndFocus() {
+		timer.resetTimer();
+		await tick();
 		document.getElementById('topic')?.focus();
 	}
-
-	onDestroy(() => {
-		if (timerInterval) clearInterval(timerInterval);
-	});
 </script>
 
 <svelte:window
 	onkeydown={async (e) => {
-		if (e.code === 'Space' && (currentState === 'running' || currentState === 'paused')) {
-			toggleTimer();
+		if (
+			e.code === 'Space' &&
+			(timer.currentState === 'running' || timer.currentState === 'paused')
+		) {
+			timer.toggleTimer();
 		}
 		if (e.key === 'r') {
 			e.preventDefault();
-			resetTimer();
-			await tick();
-			document.getElementById('topic')?.focus();
+			resetAndFocus();
 		}
 	}}
 />
@@ -117,8 +72,8 @@
 				<Label for="topic">Session Topic</Label>
 				<Input
 					id="topic"
-					bind:value={topic}
-					disabled={isLocked}
+					bind:value={timer.topic}
+					disabled={timer.isLocked}
 					placeholder="What are you working on?"
 					autofocus
 					onkeydown={(e) => e.key === 'Enter' && document.getElementById('duration')?.focus()}
@@ -130,34 +85,35 @@
 					id="duration"
 					type="number"
 					min="1"
-					bind:value={inputMinutes}
-					disabled={isLocked}
-					onkeydown={(e) => e.key === 'Enter' && currentState !== 'running' && toggleTimer()}
+					bind:value={timer.inputMinutes}
+					disabled={timer.isLocked}
+					onkeydown={(e) =>
+						e.key === 'Enter' && timer.currentState !== 'running' && timer.toggleTimer()}
 				/>
 			</div>
 
 			<div
 				class="py-4 text-center text-6xl font-bold tracking-tighter tabular-nums"
-				class:text-yellow-500={isOvertime}
+				class:text-yellow-500={timer.isOvertime}
 			>
-				{isOvertime ? '+ ' : ''}{minutes}:{seconds}
+				{timer.isOvertime ? '+ ' : ''}{timer.minutes}:{timer.seconds}
 			</div>
 			<div
 				class="my-6 h-6 w-full overflow-hidden rounded-md bg-zinc-200 shadow-inner dark:bg-zinc-800"
 			>
 				<div
 					class="stripes-bg h-full transition-all duration-1000 ease-linear"
-					class:animate-stripes={currentState === 'running'}
-					style="width: {progress}%"
+					class:animate-stripes={timer.currentState === 'running'}
+					style="width: {timer.progress}%"
 				></div>
 			</div>
 		</Card.Content>
 		<Card.Footer class="flex justify-between">
-			<Button variant="outline" onclick={resetTimer}>Reset</Button>
-			<Button onclick={toggleTimer}>
-				{currentState === 'running'
+			<Button variant="outline" onclick={resetAndFocus}>Reset</Button>
+			<Button onclick={() => timer.toggleTimer()}>
+				{timer.currentState === 'running'
 					? 'Pause'
-					: currentState === 'paused'
+					: timer.currentState === 'paused'
 						? 'Resume'
 						: 'Start Focus'}
 			</Button>
