@@ -23,7 +23,24 @@
 		{ title: 'Unit Converter', icon: RiToolsFill },
 		{ title: 'JSON Formatter', icon: RiToolsFill },
 	];
+
+	function handleKeydown(e: KeyboardEvent) {
+		// Open sidebar on '/' if not in an input
+		if (e.key === '/' && !isOpen) {
+			const target = e.target as HTMLElement;
+			if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+				e.preventDefault();
+				isOpen = true;
+			}
+		}
+		// Close on Escape
+		if (e.key === 'Escape' && isOpen) {
+			isOpen = false;
+		}
+	}
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <!-- Mobile/Global Trigger -->
 <div class="fixed left-4 top-4 z-50">
