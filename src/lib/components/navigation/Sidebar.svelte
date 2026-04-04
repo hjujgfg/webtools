@@ -11,12 +11,13 @@
 	} from 'remixicon-svelte';
 	import { page } from '$app/state';
 	import { fade, fly } from 'svelte/transition';
+	import { goto } from '$app/navigation';
 
 	let isOpen = $state(false);
 
 	const navItems = [
-		{ title: 'Dashboard', href: '/', icon: RiLayoutMasonryLine },
-		{ title: 'Focus Timer', href: '/timer', icon: RiTimerLine },
+		{ title: 'Dashboard', href: '/', icon: RiLayoutMasonryLine, shortcut: 'd' },
+		{ title: 'Focus Timer', href: '/timer', icon: RiTimerLine, shortcut: 'f' },
 	];
 
 	const plannedItems = [
@@ -32,11 +33,35 @@
 				e.preventDefault();
 				isOpen = true;
 			}
+			return;
 		}
-		// Close on Escape
-		if (e.key === 'Escape' && isOpen) {
-			isOpen = false;
+
+		// Sidebar-specific shortcuts when open
+		if (isOpen) {
+			if (e.key === 'Escape') {
+				isOpen = false;
+				return;
+			}
+
+			const item = navItems.find((i) => i.shortcut === e.key.toLowerCase());
+			if (item) {
+				e.preventDefault();
+				isOpen = false;
+				goto(item.href);
+			}
 		}
+	}
+
+	function renderTitle(title: string, shortcut?: string) {
+		if (!shortcut) return title;
+		const index = title.toLowerCase().indexOf(shortcut.toLowerCase());
+		if (index === -1) return title;
+
+		return {
+			before: title.slice(0, index),
+			char: title[index],
+			after: title.slice(index + 1)
+		};
 	}
 </script>
 
@@ -85,6 +110,7 @@
 			<nav class="flex-grow space-y-1">
 				<p class="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Tools</p>
 				{#each navItems as item}
+					{@const parts = renderTitle(item.title, item.shortcut)}
 					<a
 						href={item.href}
 						onclick={() => isOpen = false}
@@ -95,7 +121,13 @@
 						class:dark:text-zinc-50={page.url.pathname === item.href}
 					>
 						<item.icon class="h-5 w-5" />
-						{item.title}
+						{#if typeof parts === 'string'}
+							{parts}
+						{:else}
+							<span>
+								{parts.before}<span class="underline underline-offset-2 decoration-zinc-400 dark:decoration-zinc-600">{parts.char}</span>{parts.after}
+							</span>
+						{/if}
 					</a>
 				{/each}
 
