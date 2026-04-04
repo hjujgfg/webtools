@@ -70,7 +70,7 @@
 								</div>
 							{/each}
 						</div>
-					</section> section>
+					</section>
 				</div>
 			</div>
 		</div>
