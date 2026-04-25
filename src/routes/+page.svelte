@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
-	import { RiTimerLine, RiArrowRightLine, RiToolsFill } from 'remixicon-svelte';
+	import { RiTimerLine, RiArrowRightLine, RiToolsFill, RiImageLine } from 'remixicon-svelte';
 	import { Button } from '$lib/components/ui/button';
 	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 
@@ -10,6 +10,13 @@
 			description: 'A keyboard-centric Pomodoro-style timer for deep work sessions.',
 			icon: RiTimerLine,
 			href: '/timer',
+			status: 'ready'
+		},
+		{
+			title: 'ASCII Screensaver',
+			description: 'Turn your images into dynamic, animated ASCII art screensavers.',
+			icon: RiImageLine,
+			href: '/ascii',
 			status: 'ready'
 		},
 		{

@@ -85,7 +85,7 @@
 
 			<div
 				class="py-4 text-center text-6xl font-bold tracking-tighter tabular-nums"
-				class:text-yellow-500={timer.isOvertime}
+				class:text-yellow-400={timer.isOvertime}
 			>
 				{timer.isOvertime ? '+ ' : ''}{timer.minutes}:{timer.seconds}
 			</div>
@@ -114,7 +114,7 @@
 
 <style>
 	.stripes-bg {
-		background-color: #eab308;
+		background-color: #facc15;
 		background-image: repeating-linear-gradient(
 			-45deg,
 			transparent,

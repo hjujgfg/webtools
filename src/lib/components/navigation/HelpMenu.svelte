@@ -9,7 +9,7 @@
 		label: string;
 	}
 
-	let { shortcuts = [] }: { shortcuts: Shortcut[] } = $props();
+	let { shortcuts = [] }: { shortcuts?: Shortcut[] } = $props();
 	let isOpen = $state(false);
 
 	const globalShortcuts: Shortcut[] = [

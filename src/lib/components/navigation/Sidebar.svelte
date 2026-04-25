@@ -7,7 +7,8 @@
 		RiToolsFill,
 		RiGithubFill,
 		RiSettings4Line,
-		RiCloseLine
+		RiCloseLine,
+		RiImageLine
 	} from 'remixicon-svelte';
 	import { page } from '$app/state';
 	import { fade, fly } from 'svelte/transition';
@@ -19,6 +20,7 @@
 	const navItems = [
 		{ title: 'Dashboard', href: '/', icon: RiLayoutMasonryLine, shortcut: 'd' },
 		{ title: 'Focus Timer', href: '/timer', icon: RiTimerLine, shortcut: 'f' },
+		{ title: 'ASCII Screensaver', href: '/ascii', icon: RiImageLine, shortcut: 'a' },
 	];
 
 	const plannedItems = [
@@ -134,7 +136,7 @@
 							{parts}
 						{:else}
 							<span>
-								{parts.before}<span class="underline underline-offset-4 decoration-yellow-500 decoration-2 font-bold text-zinc-900 dark:text-zinc-50">{parts.char}</span>{parts.after}
+								{parts.before}<span class="underline underline-offset-4 decoration-yellow-400 decoration-2 font-bold text-zinc-900 dark:text-zinc-50">{parts.char}</span>{parts.after}
 							</span>
 						{/if}
 					</a>
