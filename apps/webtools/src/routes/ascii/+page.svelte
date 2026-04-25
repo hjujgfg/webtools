@@ -3,7 +3,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as Card from '$lib/components/ui/card';
-	import { asciiGenerator } from '$lib/ascii.svelte';
+	import { asciiGenerator } from '@webtools/shared/ascii';
 	import { onMount, onDestroy } from 'svelte';
 	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 	import { RiUpload2Line, RiPlayFill, RiStopFill, RiSettings4Line, RiFullscreenLine } from 'remixicon-svelte';

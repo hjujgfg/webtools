@@ -1,70 +1,85 @@
-# Webtools
+# Webtools Monorepo
 
-A modular suite of utility applications built to streamline daily tasks. This repository is an evolving collection of tools designed for productivity and efficiency, currently centered around a high-precision focus timer.
+A modular suite of web utilities and landing pages built with Svelte 5 and SvelteKit.
 
-## 🛠️ Current Tools
+## Project Structure
 
-### Focus Timer (`/timer`)
-A polished, keyboard-centric Pomodoro-style timer for deep work sessions.
-- **Session Tracking:** Set custom topics and durations for your focus blocks.
-- **Overtime Mode:** Automatically tracks how long you've gone past your goal.
-- **Keyboard Optimized:** Full shortcut support (`Enter` to jump/start, `Space` to pause, `r` to reset).
-- **Visual Feedback:** Animated "caution stripe" progress bar that shifts state based on activity.
+This project is organized as a monorepo using npm workspaces:
 
-## 🚀 The Vision
-This project is a work-in-progress. The goal is to build a comprehensive suite of "daily drivers"—small, fast, and reliable web tools that solve specific recurring problems without the bloat of larger platforms. 
+- `apps/`
+  - `landing/`: The main entry point for `mydomain.com`. A minimalist stub featuring the ASCII screensaver.
+  - `webtools/`: The utility suite for `tools.mydomain.com` (Focus Timer, ASCII Screensaver, etc.).
+- `packages/`
+  - `shared/`: Common logic and components shared across applications (e.g., the ASCII generation engine).
 
-**Upcoming tools may include:**
-- Unit converters & formatters
-- Code snippet managers
-- Quick-math utilities
-- JSON/Data transformers
+## Getting Started
 
-## 💻 Tech Stack
+### Prerequisites
 
-- **Framework:** [SvelteKit 5](https://svelte.dev/) (utilizing Runes for reactive state)
-- **Styling:** [Tailwind CSS 4](https://tailwindcss.com/)
-- **Components:** [Bits UI](https://www.bits-ui.com/) (Radix UI primitives for Svelte)
-- **Icons:** [Remix Icon](https://remixicon.com/)
-- **Runtime:** [Vite](https://vitejs.dev/)
+- Node.js (v20 or higher recommended)
+- npm
 
-## 🛠️ Development
+### Installation
 
-### Setup
+Install all dependencies for the entire monorepo from the root directory:
+
 ```bash
 npm install
 ```
 
-### Run Development Server
+### Development
+
+To run a specific application in development mode:
+
 ```bash
-npm run dev
+# Start Webtools
+npm run dev:webtools
+
+# Start Landing Page
+npm run dev:landing
 ```
 
-### Build for Production
+Alternatively, you can run commands directly within a workspace:
 ```bash
-npm run build
+npm run dev -w apps/webtools
 ```
 
-## 🌐 Deployment (Production)
+### Building for Production
 
-The current deployment process is handled manually on the production server.
+To build all applications and packages:
 
-1. **Pull the latest changes:**
-   ```bash
-   git pull origin main
-   ```
-2. **Install dependencies (if needed):**
-   ```bash
-   npm ci
-   ```
-3. **Rebuild the application:**
-   ```bash
-   npm run build
-   ```
-4. **Restart the systemd service:**
-   ```bash
-   sudo systemctl restart webtools.service
-   ```
+```bash
+npm run build:all
+```
 
----
-*Built with SvelteKit 5.*
+To build a specific app:
+```bash
+npm run build -w apps/landing
+```
+
+The output will be generated in the respective `.svelte-kit/output` directories within each app folder.
+
+## Adding New Tools or Apps
+
+1. **New Tool in Webtools**: Add a new route in `apps/webtools/src/routes/[tool-name]`.
+2. **New Shared Logic**: Add your logic to `packages/shared/src/lib` and export it in `packages/shared/package.json`.
+3. **New Subdomain App**: Create a new directory in `apps/`, initialize a SvelteKit project, and add `"@webtools/shared": "*"` to its dependencies.
+
+## Deployment Strategy (Caddy)
+
+This monorepo is designed to be served behind a reverse proxy like Caddy:
+
+```caddy
+mydomain.com {
+    reverse_proxy localhost:3000 # Landing Page process
+}
+
+tools.mydomain.com {
+    reverse_proxy localhost:3001 # Webtools process
+}
+```
+
+## Maintenance
+
+- **Adding Dependencies**: Always add dependencies at the workspace level where they are needed (e.g., `npm install lucide-svelte -w apps/webtools`).
+- **Shared Package**: If you modify `@webtools/shared`, you may need to restart the dev server of the consuming apps to pick up type changes.

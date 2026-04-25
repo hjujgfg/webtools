@@ -1,0 +1,11 @@
+{
+  "name": "@webtools/shared",
+  "version": "0.0.1",
+  "type": "module",
+  "exports": {
+    "./ascii": "./src/lib/ascii.svelte.ts"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  }
+}
