@@ -6,7 +6,7 @@
 	import { asciiGenerator } from '$lib/ascii.svelte';
 	import { onMount, onDestroy } from 'svelte';
 	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
-	import { RiUpload2Line, RiPlayFill, RiPauseFill, RiSettings4Line, RiFullscreenLine } from 'remixicon-svelte';
+	import { RiUpload2Line, RiPlayFill, RiStopFill, RiSettings4Line, RiFullscreenLine } from 'remixicon-svelte';
 	import { fade, scale } from 'svelte/transition';
 
 	let fileInput: HTMLInputElement;
@@ -107,7 +107,7 @@
 			class="h-10 w-10 rounded-full bg-white/10 border-white/20 text-white backdrop-blur hover:bg-white/20 transition-all shadow-lg"
 		>
 			{#if isAnimating}
-				<RiPauseFill class="h-5 w-5" />
+				<RiStopFill class="h-5 w-5" />
 			{:else}
 				<RiPlayFill class="h-5 w-5" />
 			{/if}
