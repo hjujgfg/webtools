@@ -1,0 +1,17 @@
+[Unit]
+Description=Webtools - {{APP_NAME}}
+After=network.target
+
+[Service]
+Type=simple
+User={{USER}}
+WorkingDirectory={{PROJECT_ROOT}}/apps/{{APP_DIR}}
+Environment=PORT={{PORT}}
+Environment=NODE_ENV=production
+# Add any other environment variables here (e.g., DATABASE_URL)
+ExecStart=/usr/bin/node build/index.js
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

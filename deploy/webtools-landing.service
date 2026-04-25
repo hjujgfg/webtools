@@ -1,0 +1,17 @@
+[Unit]
+Description=Webtools - landing
+After=network.target
+
+[Service]
+Type=simple
+User=hjujgfg
+WorkingDirectory=/home/hjujgfg/projects/webtools/apps/landing
+Environment=PORT=3000
+Environment=NODE_ENV=production
+# Add any other environment variables here (e.g., DATABASE_URL)
+ExecStart=/usr/bin/node build/index.js
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
