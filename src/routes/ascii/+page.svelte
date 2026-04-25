@@ -85,10 +85,10 @@
 <div class="relative h-screen w-screen overflow-hidden bg-black text-green-500">
 	<!-- The ASCII Output (Full Screen) -->
 	<div 
-		class="h-full w-full overflow-hidden font-mono text-[10px] leading-[14px] whitespace-pre select-none flex items-center justify-center"
+		class="h-full w-full overflow-hidden font-mono text-[10px] leading-[14px] whitespace-pre select-none flex items-start justify-start"
 	>
 		{#if asciiGenerator.asciiString}
-			<div class="w-full text-center">
+			<div class="leading-[14px]">
 				{asciiGenerator.asciiString}
 			</div>
 		{:else}

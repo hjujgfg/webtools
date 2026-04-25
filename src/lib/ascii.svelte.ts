@@ -95,7 +95,9 @@ class AsciiGenerator {
 	frame = $state(0);
 	asciiString = $state('');
 	animations = $state<AsciiAnimation[]>([new GlitchAnimation()]);
-	
+
+	private charWidth = 6;
+	private charHeight = 14;
 	private canvas: HTMLCanvasElement | null = null;
 	private ctx: CanvasRenderingContext2D | null = null;
 	private animationId: number | null = null;
@@ -104,6 +106,10 @@ class AsciiGenerator {
 		if (typeof document !== 'undefined') {
 			this.canvas = document.createElement('canvas');
 			this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+			
+			// Measure actual character width for the mono font
+			this.ctx.font = '10px "JetBrains Mono Variable", monospace';
+			this.charWidth = this.ctx.measureText('M').width;
 		}
 	}
 
@@ -115,14 +121,9 @@ class AsciiGenerator {
 	updateSize() {
 		if (!this.image) return;
 		
-		const charWidth = 8;
-		const charHeight = 14;
-		
-		const targetWidth = Math.floor(window.innerWidth / charWidth);
-		const targetHeight = Math.floor(window.innerHeight / charHeight);
-		
-		this.width = targetWidth;
-		this.height = targetHeight;
+		// Recalculate how many characters fit the screen
+		this.width = Math.ceil(window.innerWidth / this.charWidth);
+		this.height = Math.ceil(window.innerHeight / this.charHeight);
 		this.generate();
 	}
 
@@ -149,7 +150,26 @@ class AsciiGenerator {
 		this.canvas.width = this.width;
 		this.canvas.height = this.height;
 
-		this.ctx.drawImage(this.image, 0, 0, this.width, this.height);
+		// "Cover" logic: Calculate source rectangle to fill screen without distortion
+		const screenRatio = window.innerWidth / window.innerHeight;
+		const imageRatio = this.image.width / this.image.height;
+
+		let sX, sY, sW, sH;
+		if (imageRatio > screenRatio) {
+			// Image is wider than screen -> crop sides
+			sH = this.image.height;
+			sW = sH * screenRatio;
+			sX = (this.image.width - sW) / 2;
+			sY = 0;
+		} else {
+			// Image is taller than screen -> crop top/bottom
+			sW = this.image.width;
+			sH = sW / screenRatio;
+			sX = 0;
+			sY = (this.image.height - sH) / 2;
+		}
+
+		this.ctx.drawImage(this.image, sX, sY, sW, sH, 0, 0, this.width, this.height);
 		const imageData = this.ctx.getImageData(0, 0, this.width, this.height);
 		const pixels = imageData.data;
 
