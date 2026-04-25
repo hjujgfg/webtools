@@ -107,9 +107,11 @@ class AsciiGenerator {
 			this.canvas = document.createElement('canvas');
 			this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
 			
-			// Measure actual character width for the mono font
-			this.ctx.font = '10px "JetBrains Mono Variable", monospace';
-			this.charWidth = this.ctx.measureText('M').width;
+			if (this.ctx) {
+				// Measure actual character width for the mono font
+				this.ctx.font = '10px "JetBrains Mono Variable", monospace';
+				this.charWidth = this.ctx.measureText('M').width;
+			}
 		}
 	}
 

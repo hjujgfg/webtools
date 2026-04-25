@@ -9,7 +9,7 @@
 	import { RiUpload2Line, RiPlayFill, RiStopFill, RiSettings4Line, RiFullscreenLine } from 'remixicon-svelte';
 	import { fade, scale } from 'svelte/transition';
 
-	let fileInput: HTMLInputElement;
+	let fileInput = $state<HTMLInputElement>();
 	let isAnimating = $state(true); // Start animating by default
 	let showSettings = $state(false);
 
@@ -71,7 +71,7 @@
 		}
 		if (e.key === 'u') {
 			e.preventDefault();
-			fileInput.click();
+			fileInput?.click();
 		}
 		if (e.key === 's') {
 			e.preventDefault();
@@ -162,7 +162,7 @@
 									bind:this={fileInput}
 									onchange={handleFileUpload}
 								/>
-								<Button variant="outline" class="w-full gap-2" onclick={() => fileInput.click()}>
+								<Button variant="outline" class="w-full gap-2" onclick={() => fileInput?.click()}>
 									<RiUpload2Line class="h-4 w-4" />
 									Choose Image
 								</Button>
