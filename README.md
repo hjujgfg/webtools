@@ -65,21 +65,67 @@ The output will be generated in the respective `.svelte-kit/output` directories 
 2. **New Shared Logic**: Add your logic to `packages/shared/src/lib` and export it in `packages/shared/package.json`.
 3. **New Subdomain App**: Create a new directory in `apps/`, initialize a SvelteKit project, and add `"@webtools/shared": "*"` to its dependencies.
 
-## Deployment Strategy (Caddy)
+## Deployment (Linux + systemd user services)
 
-This monorepo is designed to be served behind a reverse proxy like Caddy:
+Both apps run as `systemd --user` services (`webtools-landing.service` on port `3000` and `webtools-webtools.service` on port `3001`), behind Caddy:
 
 ```caddy
-mydomain.com {
-    reverse_proxy localhost:3000 # Landing Page process
+hjujgfg.scot {
+    reverse_proxy 127.0.0.1:3000 # Landing Page process
 }
 
-tools.mydomain.com {
-    reverse_proxy localhost:3001 # Webtools process
+tools.hjujgfg.scot {
+    reverse_proxy 127.0.0.1:3001 # Webtools process
 }
 ```
+
+### Initial Host Setup
+
+```bash
+./deploy/setup.sh --install-service
+```
+
+To keep the user services running after logout / across reboots, run once:
+
+```bash
+sudo loginctl enable-linger "$USER"
+```
+
+If you previously installed the old system-level units in `/etc/systemd/system/`, stop and remove them once before starting the user services so ports `3000`/`3001` don't conflict:
+
+```bash
+sudo systemctl disable --now webtools-landing.service webtools-webtools.service
+sudo rm -f /etc/systemd/system/webtools-landing.service /etc/systemd/system/webtools-webtools.service
+sudo systemctl daemon-reload
+```
+
+Logs: `journalctl --user -u webtools-webtools -f` (or `webtools-landing`).
+Manual redeploy: `./deploy/update.sh` (pulls `main`, rebuilds, restarts both services, and smoke-checks both ports).
+
+### Automated Push Deploy (GitHub Actions)
+
+Pushing to `main` runs typechecking (`npm run check:all`) and production builds (`npm run build:all`) in `.github/workflows/deploy.yml`, then deploys via SSH by invoking `deploy/update.sh`.
+
+One-time setup:
+
+1. **Generate a dedicated deploy key** (no passphrase):
+   ```bash
+   ssh-keygen -t ed25519 -C "webtools-deploy" -f ~/.ssh/webtools_deploy -N ""
+   ```
+2. **Restrict the public key on the host** in `~/.ssh/authorized_keys` so it can only run `deploy/update.sh`:
+   ```text
+   command="/home/hjujgfg/projects/webtools/deploy/update.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... webtools-deploy
+   ```
+3. **Add repository Secrets** in GitHub (*Settings → Secrets and variables → Actions*):
+   - `DEPLOY_HOST` — host IP or domain
+   - `DEPLOY_USER` — Linux username on the host
+   - `DEPLOY_SSH_KEY` — contents of `~/.ssh/webtools_deploy` (private key)
+   - `DEPLOY_PORT` *(optional)* — SSH port if not `22`
+   - `DEPLOY_SSH_KNOWN_HOSTS` *(optional)* — output of `ssh-keyscan -H <host>` to pin the host key
+4. *(Optional)* Add repository **Variable** `DEPLOY_APP_DIR` if the repo is not at `~/projects/webtools` (only needed if you don't use `command="..."` in `authorized_keys`).
 
 ## Maintenance
 
 - **Adding Dependencies**: Always add dependencies at the workspace level where they are needed (e.g., `npm install lucide-svelte -w apps/webtools`).
 - **Shared Package**: If you modify `@webtools/shared`, you may need to restart the dev server of the consuming apps to pick up type changes.
+
