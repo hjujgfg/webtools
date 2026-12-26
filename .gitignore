@@ -5,8 +5,8 @@ node_modules
 .vercel
 .netlify
 .wrangler
-/.svelte-kit
-/build
+.svelte-kit
+build
 
 # OS
 .DS_Store
@@ -24,12 +24,5 @@ vite.config.ts.timestamp-*
 # Playwright
 test-results
 
-
-node_modules
-.svelte-kit
-build
-.env
-.env.*
-!.env.example
-.DS_Store
-
+# Generated systemd unit files
+deploy/*.service
