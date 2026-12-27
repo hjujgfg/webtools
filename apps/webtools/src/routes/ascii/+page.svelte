@@ -82,7 +82,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="relative h-screen w-screen overflow-hidden bg-black text-green-500">
+<div class="relative h-screen w-screen overflow-hidden bg-[#0B0E14] text-[#FF5500]">
 	<!-- The ASCII Output (Full Screen) -->
 	<div 
 		class="h-full w-full overflow-hidden font-mono text-[10px] leading-[14px] whitespace-pre select-none flex items-start justify-start"
@@ -92,7 +92,7 @@
 				{asciiGenerator.asciiString}
 			</div>
 		{:else}
-			<div class="flex h-full items-center justify-center text-zinc-800">
+			<div class="flex h-full items-center justify-center text-muted-foreground">
 				Loading visualizer...
 			</div>
 		{/if}
@@ -104,7 +104,7 @@
 			size="icon" 
 			variant="outline"
 			onclick={toggleAnimation}
-			class="h-10 w-10 rounded-full bg-white/10 border-white/20 text-white backdrop-blur hover:bg-white/20 transition-all shadow-lg"
+			class="h-10 w-10 rounded-full bg-card/85 border-border text-foreground backdrop-blur hover:border-primary hover:text-primary transition-all shadow-lg"
 		>
 			{#if isAnimating}
 				<RiStopFill class="h-5 w-5" />
@@ -117,7 +117,7 @@
 			size="icon" 
 			variant="outline"
 			onclick={() => showSettings = !showSettings}
-			class="h-10 w-10 rounded-full bg-white/10 border-white/20 text-white backdrop-blur hover:bg-white/20 transition-all shadow-lg"
+			class="h-10 w-10 rounded-full bg-card/85 border-border text-foreground backdrop-blur hover:border-primary hover:text-primary transition-all shadow-lg"
 		>
 			<RiSettings4Line class="h-5 w-5" />
 		</Button>

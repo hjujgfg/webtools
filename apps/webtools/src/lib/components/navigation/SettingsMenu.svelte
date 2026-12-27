@@ -18,7 +18,7 @@
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div 
-		class="fixed inset-0 z-[60] bg-zinc-950/20 backdrop-blur-sm"
+		class="fixed inset-0 z-[60] bg-background/70 backdrop-blur-sm"
 		onclick={onclose}
 		transition:fade={{ duration: 200 }}
 	></div>
@@ -28,13 +28,13 @@
 		class="fixed left-1/2 top-1/2 z-[70] w-full max-w-sm -translate-x-1/2 -translate-y-1/2 p-4"
 		transition:scale={{ duration: 200, start: 0.95 }}
 	>
-		<div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
-			<div class="flex items-center justify-between border-b border-zinc-100 p-4 dark:border-zinc-800">
+		<div class="overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl">
+			<div class="flex items-center justify-between border-b border-border p-4">
 				<div class="flex items-center gap-2">
-					<RiSettings4Line class="h-5 w-5 text-zinc-500" />
+					<RiSettings4Line class="h-5 w-5 text-primary" />
 					<h3 class="font-bold tracking-tight">Settings</h3>
 				</div>
-				<Button variant="ghost" size="icon" onclick={onclose} class="h-8 w-8">
+				<Button variant="ghost" size="icon" onclick={onclose} class="h-8 w-8 text-muted-foreground hover:text-foreground">
 					<RiCloseLine class="h-5 w-5" />
 				</Button>
 			</div>
@@ -42,8 +42,8 @@
 			<div class="p-6">
 				<section class="space-y-4">
 					<header>
-						<p class="text-xs font-bold uppercase tracking-widest text-zinc-500">Appearance</p>
-						<p class="text-sm text-zinc-500">Choose your preferred theme.</p>
+						<p class="text-xs font-bold uppercase tracking-widest text-primary">Appearance</p>
+						<p class="text-sm text-muted-foreground">Choose your preferred theme.</p>
 					</header>
 
 					<div class="grid grid-cols-3 gap-2">

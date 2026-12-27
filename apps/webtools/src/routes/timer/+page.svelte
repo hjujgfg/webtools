@@ -47,7 +47,7 @@
 	]} 
 />
 
-<div class="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+<div class="flex min-h-screen items-center justify-center bg-background text-foreground">
 	<Card.Root class="w-87.5">
 		<Card.Header>
 			<Card.Title>Timer</Card.Title>
@@ -85,15 +85,18 @@
 
 			<div
 				class="py-4 text-center text-6xl font-bold tracking-tighter tabular-nums"
-				class:text-yellow-400={timer.isOvertime}
+				class:text-destructive={timer.isOvertime}
+				class:text-warning={timer.currentState === 'paused' && !timer.isOvertime}
 			>
 				{timer.isOvertime ? '+ ' : ''}{timer.minutes}:{timer.seconds}
 			</div>
 			<div
-				class="my-6 h-6 w-full overflow-hidden rounded-md bg-zinc-200 shadow-inner dark:bg-zinc-800"
+				class="my-6 h-6 w-full overflow-hidden rounded-sm bg-muted border border-border shadow-inner"
 			>
 				<div
 					class="stripes-bg h-full transition-all duration-1000 ease-linear"
+					class:stripes-paused={timer.currentState === 'paused' && !timer.isOvertime}
+					class:stripes-overtime={timer.isOvertime}
 					class:animate-stripes={timer.currentState === 'running'}
 					style="width: {timer.progress}%"
 				></div>
@@ -101,7 +104,7 @@
 		</Card.Content>
 		<Card.Footer class="flex justify-between">
 			<Button variant="outline" onclick={resetAndFocus}>Reset</Button>
-			<Button onclick={() => timer.toggleTimer()}>
+			<Button class="font-semibold" onclick={() => timer.toggleTimer()}>
 				{timer.currentState === 'running'
 					? 'Pause'
 					: timer.currentState === 'paused'
@@ -114,15 +117,23 @@
 
 <style>
 	.stripes-bg {
-		background-color: #facc15;
+		background-color: #ff5500;
 		background-image: repeating-linear-gradient(
 			-45deg,
 			transparent,
 			transparent 20px,
-			#18181b 20px,
-			#18181b 40px
+			#0b0e14 20px,
+			#0b0e14 40px
 		);
 		background-size: 56.57px 56.57px;
+	}
+
+	.stripes-paused {
+		background-color: #f59e0b;
+	}
+
+	.stripes-overtime {
+		background-color: #e63946;
 	}
 
 	.animate-stripes {
