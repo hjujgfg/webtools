@@ -6,6 +6,7 @@
 		type ComparisonResult,
 		type CurrencyCode
 	} from '$lib/mortgage.svelte';
+	import InfoTip from './InfoTip.svelte';
 
 	interface Props {
 		comparison: ComparisonResult;
@@ -154,8 +155,13 @@
 			</button>
 		</div>
 
-		<span class="text-[11px] text-muted-foreground">
-			Net worth (after-tax portfolio + home equity) · identical monthly cash budget
+		<span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+			Net worth · identical monthly cash budget
+			<InfoTip
+				title="Comparison Methodology"
+				text="Each line plots Net Worth = (Home Value − Remaining Debt) + After-Tax Investment Portfolio. All 3 strategies spend the exact same monthly cash budget (max of mortgage payment, overpayment, or indexed rent). Gains Tax is deducted only from investment profit, not your contributions. Hover any month to inspect Debt, Portfolio (net), and Rent."
+				side="bottom"
+			/>
 		</span>
 	</div>
 
@@ -346,7 +352,7 @@
 						</div>
 						<div class="flex justify-between text-[10px] text-muted-foreground">
 							<span>Debt {formatMoney(hoveredPoint.overpayDebt, currency, true)}</span>
-							<span>Port {formatMoney(hoveredPoint.overpayPortfolioAfterTax, currency, true)}</span>
+							<span>Portfolio {formatMoney(hoveredPoint.overpayPortfolioAfterTax, currency, true)}</span>
 						</div>
 					</div>
 
@@ -359,7 +365,7 @@
 						</div>
 						<div class="flex justify-between text-[10px] text-muted-foreground">
 							<span>Debt {formatMoney(hoveredPoint.investDebt, currency, true)}</span>
-							<span>Port {formatMoney(hoveredPoint.investPortfolioAfterTax, currency, true)}</span>
+							<span>Portfolio {formatMoney(hoveredPoint.investPortfolioAfterTax, currency, true)}</span>
 						</div>
 					</div>
 

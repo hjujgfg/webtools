@@ -3,9 +3,11 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as Card from '$lib/components/ui/card';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 	import MortgageChart from '$lib/components/mortgage/MortgageChart.svelte';
 	import CompareChart from '$lib/components/mortgage/CompareChart.svelte';
+	import InfoTip from '$lib/components/mortgage/InfoTip.svelte';
 	import {
 		CURRENCY_SYMBOLS,
 		createDefaultAutoScheduleConfig,
@@ -164,6 +166,7 @@
 	]}
 />
 
+<Tooltip.Provider delayDuration={120}>
 <div class="min-h-screen bg-background text-foreground px-4 py-6 pl-16 sm:px-8 sm:pl-20">
 	<div class="mx-auto max-w-7xl space-y-4">
 		<!-- Header Bar -->
@@ -574,8 +577,12 @@
 					<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Payoff Term
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Payoff Term</span>
+									<InfoTip
+										title="Payoff Term"
+										text="Total time to reach €0 loan balance with your overpayments. 'Saved' is the time shaved off compared to the no-overpayment baseline."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -594,8 +601,12 @@
 
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Total Interest
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Total Interest</span>
+									<InfoTip
+										title="Total Interest"
+										text="Total bank interest paid across the life of the loan. 'Saved' is the interest avoided thanks to your monthly extras and lump sums."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -614,8 +625,12 @@
 
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Total Paid
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Total Paid</span>
+									<InfoTip
+										title="Total Paid"
+										text="Initial deposit + all base monthly payments + all overpayments. 'Loan' is the original borrowed principal (Property Price − Deposit)."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -630,8 +645,12 @@
 
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Final Break-Even
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Final Break-Even</span>
+									<InfoTip
+										title="Break-Even Sale Price"
+										text="Property Price + Total Interest + Exit Fee — the sale price needed to recover every euro put in. 'Overpaid' is total interest plus the static exit/cancellation fee."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -725,8 +744,12 @@
 					<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 						<Card.Root class="gap-1 py-3 border-primary/50">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Winner @ Yr {inputs.termYears}
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Winner @ Yr {inputs.termYears}</span>
+									<InfoTip
+										title="Apples-to-Apples Winner"
+										text="Strategy with the highest net worth at the end of the mortgage term. Every strategy commits the exact same monthly cash budget (the highest of overpay payment, base payment, or indexed rent)."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -747,8 +770,12 @@
 
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Overpay Net Worth
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Overpay Net Worth</span>
+									<InfoTip
+										title="Strategy A: Overpay Mortgage"
+										text="Follows your rate blocks until early payoff, then invests all freed-up monthly cash for the remaining years. 'Beat rate' is the gross investment return needed (after Gains Tax %) to match your tax-free mortgage rate."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -763,8 +790,12 @@
 
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Min + Invest
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Min + Invest</span>
+									<InfoTip
+										title="Strategy B: Minimum Mortgage + Invest"
+										text="Pays only the baseline minimum mortgage payment and invests every extra monthly euro & lump sum from Day 1. 'Can clear' is the month your after-tax investment portfolio first exceeds your remaining loan balance."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -783,8 +814,12 @@
 
 						<Card.Root class="gap-1 py-3">
 							<Card.Header class="px-3 pb-0">
-								<Card.Description class="text-[10px] uppercase tracking-wider">
-									Rent + Invest
+								<Card.Description class="flex items-center justify-between text-[10px] uppercase tracking-wider">
+									<span>Rent + Invest</span>
+									<InfoTip
+										title="Strategy C: Rent + Invest Leftovers"
+										text="Invests your initial deposit on Day 1 instead of buying, pays rent indexed up once per year by Rent Inflation %, and invests any leftover monthly budget. Net worth is your after-tax portfolio."
+									/>
 								</Card.Description>
 							</Card.Header>
 							<Card.Content class="px-3">
@@ -806,3 +841,4 @@
 		</div>
 	</div>
 </div>
+</Tooltip.Provider>

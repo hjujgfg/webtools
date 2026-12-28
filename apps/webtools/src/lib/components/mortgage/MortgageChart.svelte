@@ -6,6 +6,7 @@
 		type MonthPoint,
 		type SimulationResult
 	} from '$lib/mortgage.svelte';
+	import InfoTip from './InfoTip.svelte';
 
 	interface Props {
 		result: SimulationResult;
@@ -193,8 +194,13 @@
 			</button>
 		</div>
 
-		<span class="text-[11px] text-muted-foreground">
-			Hover chart to inspect monthly breakdown
+		<span class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+			Hover chart for monthly breakdown
+			<InfoTip
+				title="Chart Lines & Bands"
+				text="Total Paid (orange) = deposit + all payments & overpayments. Principal / Equity (white) = deposit + principal repaid; the gap to Total Paid is bank interest. Break-Even Price (amber) = Property Price + Interest Paid + Exit Fee. Shaded bands show Fixed vs. Flex rate blocks."
+				side="bottom"
+			/>
 		</span>
 	</div>
 
@@ -530,7 +536,7 @@
 								{formatMoney(
 									hoveredBaselinePoint.remainingBalance - hoveredPoint.remainingBalance,
 									currency
-								)} less bal
+								)} less debt
 							</span>
 						</div>
 					{/if}
