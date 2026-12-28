@@ -11,9 +11,10 @@
 		result: SimulationResult;
 		currency: CurrencyCode;
 		propertyPrice: number;
+		highlightedBlockId?: string | null;
 	}
 
-	let { result, currency, propertyPrice }: Props = $props();
+	let { result, currency, propertyPrice, highlightedBlockId = null }: Props = $props();
 
 	let showTotalPaid = $state(true);
 	let showBaseline = $state(true);
@@ -219,16 +220,48 @@
 			{#each activeBlocks as b, i}
 				{@const x1 = xScale(Math.max(0, b.startMonth - 1))}
 				{@const x2 = xScale(b.endMonth)}
-				{@const bandW = Math.max(0, x2 - x1)}
+				{@const rawW = Math.max(0, x2 - x1)}
+				{@const isHighlighted = highlightedBlockId === b.blockId}
+				{@const accent = b.type === 'flex' ? '#F59E0B' : '#FF5500'}
+				{@const visW = isHighlighted ? Math.max(6, rawW) : rawW}
+				{@const visX = isHighlighted && rawW < 6 ? Math.max(PAD_L, x1 - (6 - rawW) / 2) : x1}
 				<rect
-					x={x1}
+					x={visX}
 					y={PAD_T}
-					width={bandW}
+					width={visW}
 					height={PLOT_H}
-					fill={b.type === 'flex' ? '#F59E0B' : '#94A3B8'}
-					fill-opacity={b.type === 'flex' ? '0.06' : i % 2 === 0 ? '0.03' : '0.01'}
+					fill={isHighlighted ? accent : b.type === 'flex' ? '#F59E0B' : '#94A3B8'}
+					fill-opacity={isHighlighted
+						? '0.18'
+						: highlightedBlockId
+							? '0.02'
+							: b.type === 'flex'
+								? '0.06'
+								: i % 2 === 0
+									? '0.03'
+									: '0.01'}
 				/>
-				{#if i > 0}
+				{#if isHighlighted}
+					<rect x={visX} y={PAD_T} width={visW} height="3" fill={accent} />
+					<line
+						x1={visX}
+						y1={PAD_T}
+						x2={visX}
+						y2={PAD_T + PLOT_H}
+						stroke={accent}
+						stroke-width="1.5"
+						opacity="0.9"
+					/>
+					<line
+						x1={visX + visW}
+						y1={PAD_T}
+						x2={visX + visW}
+						y2={PAD_T + PLOT_H}
+						stroke={accent}
+						stroke-width="1.5"
+						opacity="0.9"
+					/>
+				{:else if i > 0}
 					<line
 						x1={x1}
 						y1={PAD_T}
@@ -239,13 +272,22 @@
 						stroke-dasharray="3 3"
 					/>
 				{/if}
-				{#if bandW > 56}
+				{#if isHighlighted}
+					{@const labelX = Math.min(Math.max(visX + 4, PAD_L + 4), PAD_L + PLOT_W - 108)}
+					<g transform="translate({labelX}, {PAD_T + 8})">
+						<rect x="0" y="0" width="104" height="16" rx="2" fill={accent} />
+						<text x="52" y="11" text-anchor="middle" fill="#0B0E14" font-size="9.5" font-weight="700">
+							#{b.blockIndex + 1} {b.type.toUpperCase()} {b.annualRate}%
+						</text>
+					</g>
+				{:else if rawW > 56}
 					<text
 						x={x1 + 6}
 						y={PAD_T + 13}
 						fill={b.type === 'flex' ? '#F59E0B' : 'var(--muted-foreground)'}
 						font-size="10"
 						font-weight="600"
+						opacity={highlightedBlockId ? '0.4' : '1'}
 					>
 						{b.type.toUpperCase()} {b.annualRate}%
 					</text>
@@ -474,7 +516,7 @@
 							</span>
 						</div>
 						<div class="flex justify-between">
-							<span class="text-muted-foreground">Lost (Int + Fee)</span>
+							<span class="text-muted-foreground">Overpaid (Int + Fee)</span>
 							<span class="font-semibold text-[#E63946]">
 								{formatMoney(hoveredPoint.lostMoney, currency)}
 							</span>
@@ -485,10 +527,10 @@
 						<div class="border-t border-border pt-1.5 flex justify-between text-[11px]">
 							<span class="text-muted-foreground">Ahead of Baseline</span>
 							<span class="font-semibold text-[#FF5500]">
-								-{formatMoney(
+								{formatMoney(
 									hoveredBaselinePoint.remainingBalance - hoveredPoint.remainingBalance,
 									currency
-								)} bal
+								)} less bal
 							</span>
 						</div>
 					{/if}

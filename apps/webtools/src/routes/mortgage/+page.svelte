@@ -28,6 +28,7 @@
 	let inputs = $state<MortgageInputs>(createDefaultInputs());
 	let blocks = $state<RateBlock[]>(createDefaultBlocks());
 	let nextId = $state(5);
+	let hoveredBlockId = $state<string | null>(null);
 
 	const result = $derived(simulateMortgage(inputs, blocks));
 
@@ -217,12 +218,25 @@
 					{#each blocks as block, i (block.id)}
 						{@const summary = result.blockSummaries[i]}
 						{@const isLast = i === blocks.length - 1}
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<div
+							onmouseenter={() => (hoveredBlockId = block.id)}
+							onmouseleave={() => {
+								if (hoveredBlockId === block.id) hoveredBlockId = null;
+							}}
+							onfocusin={() => (hoveredBlockId = block.id)}
+							onfocusout={() => {
+								if (hoveredBlockId === block.id) hoveredBlockId = null;
+							}}
 							class="rounded-md border bg-card p-3 transition-colors {summary?.exceedsCap
 								? 'border-destructive/70'
-								: summary?.unused
-									? 'border-border/50 opacity-60'
-									: 'border-border hover:border-primary/40'}"
+								: hoveredBlockId === block.id
+									? block.type === 'flex'
+										? 'border-warning/80'
+										: 'border-primary/80'
+									: summary?.unused
+										? 'border-border/50 opacity-60'
+										: 'border-border hover:border-primary/40'}"
 						>
 							<!-- Card Header -->
 							<div class="mb-2.5 flex items-center justify-between gap-2">
@@ -409,7 +423,7 @@
 							</div>
 							<div class="text-[11px] font-semibold tabular-nums text-primary">
 								{#if result.monthsSaved > 0}
-									-{formatMonths(result.monthsSaved)} saved
+									{formatMonths(result.monthsSaved)} saved
 								{:else}
 									Full {inputs.termYears}y term
 								{/if}
@@ -429,7 +443,7 @@
 							</div>
 							<div class="text-[11px] font-semibold tabular-nums text-primary">
 								{#if result.interestSaved > 0}
-									-{formatMoney(result.interestSaved, inputs.currency, true)} saved
+									{formatMoney(result.interestSaved, inputs.currency, true)} saved
 								{:else}
 									No overpayments
 								{/if}
@@ -464,7 +478,7 @@
 								{formatMoney(result.finalBreakEvenPrice, inputs.currency, true)}
 							</div>
 							<div class="text-[11px] font-semibold tabular-nums text-destructive">
-								Lost {formatMoney(result.totalInterest + inputs.cancellationFee, inputs.currency, true)}
+								Overpaid {formatMoney(result.totalInterest + inputs.cancellationFee, inputs.currency, true)}
 							</div>
 						</Card.Content>
 					</Card.Root>
@@ -475,6 +489,7 @@
 						{result}
 						currency={inputs.currency}
 						propertyPrice={inputs.propertyPrice}
+						highlightedBlockId={hoveredBlockId}
 					/>
 				</Card.Root>
 			</section>
