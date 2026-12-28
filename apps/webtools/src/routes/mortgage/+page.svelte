@@ -7,11 +7,14 @@
 	import MortgageChart from '$lib/components/mortgage/MortgageChart.svelte';
 	import {
 		CURRENCY_SYMBOLS,
+		createDefaultAutoScheduleConfig,
 		createDefaultBlocks,
 		createDefaultInputs,
 		formatMoney,
 		formatMonths,
+		generateAutoSchedule,
 		simulateMortgage,
+		type AutoScheduleConfig,
 		type CurrencyCode,
 		type MortgageInputs,
 		type RateBlock
@@ -22,13 +25,43 @@
 		RiArrowDownSLine,
 		RiArrowUpSLine,
 		RiBankLine,
-		RiDeleteBin6Line
+		RiDeleteBin6Line,
+		RiFlashlightLine
 	} from 'remixicon-svelte';
 
 	let inputs = $state<MortgageInputs>(createDefaultInputs());
 	let blocks = $state<RateBlock[]>(createDefaultBlocks());
 	let nextId = $state(5);
 	let hoveredBlockId = $state<string | null>(null);
+	let showGenerator = $state(false);
+	let autoConfig = $state<AutoScheduleConfig>(createDefaultAutoScheduleConfig());
+
+	const presets: { label: string; config: Partial<AutoScheduleConfig> }[] = [
+		{
+			label: 'Conservative',
+			config: { fixedYears: 4, extraMonthlyBudget: 200, recurringLumpSum: 0, lumpSumEveryYears: 4 }
+		},
+		{
+			label: 'Balanced',
+			config: { fixedYears: 4, extraMonthlyBudget: 500, recurringLumpSum: 10000, lumpSumEveryYears: 4 }
+		},
+		{
+			label: 'Quickest Exit',
+			config: { fixedYears: 3, extraMonthlyBudget: 1000, recurringLumpSum: 20000, lumpSumEveryYears: 3 }
+		}
+	];
+
+	function applyPreset(partial: Partial<AutoScheduleConfig>) {
+		autoConfig = { ...autoConfig, ...partial };
+		runAutoGenerate();
+	}
+
+	function runAutoGenerate() {
+		const generated = generateAutoSchedule(inputs, autoConfig);
+		blocks = generated;
+		nextId = generated.length + 1;
+		hoveredBlockId = null;
+	}
 
 	const result = $derived(simulateMortgage(inputs, blocks));
 
@@ -74,6 +107,7 @@
 	function resetScenario() {
 		inputs = createDefaultInputs();
 		blocks = createDefaultBlocks();
+		autoConfig = createDefaultAutoScheduleConfig();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -82,6 +116,10 @@
 		if (e.key === 'a') {
 			e.preventDefault();
 			addBlock();
+		}
+		if (e.key === 'g') {
+			e.preventDefault();
+			showGenerator = !showGenerator;
 		}
 		if (e.key === 'r') {
 			e.preventDefault();
@@ -100,6 +138,7 @@
 
 <HelpMenu
 	shortcuts={[
+		{ key: 'g', label: 'Toggle Auto-Schedule' },
 		{ key: 'a', label: 'Add Rate Block' },
 		{ key: 'r', label: 'Reset Scenario' }
 	]}
@@ -204,15 +243,93 @@
 		<div class="grid gap-4 lg:grid-cols-[380px_1fr] lg:items-start">
 			<!-- Left Column: Rate Block Cards -->
 			<section class="space-y-2.5">
-				<div class="flex items-center justify-between">
+				<div class="flex items-center justify-between gap-2">
 					<h2 class="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-						Rate Schedule Blocks ({blocks.length})
+						Blocks ({blocks.length})
 					</h2>
-					<Button size="sm" onclick={addBlock} class="h-7 gap-1 px-2.5 text-xs font-semibold">
-						<RiAddLine class="h-3.5 w-3.5" />
-						Add Block
-					</Button>
+					<div class="flex items-center gap-1.5">
+						<Button
+							size="sm"
+							variant={showGenerator ? 'secondary' : 'outline'}
+							onclick={() => (showGenerator = !showGenerator)}
+							class="h-7 gap-1 px-2 text-xs font-semibold {showGenerator
+								? 'border-primary/60 text-primary'
+								: ''}"
+						>
+							<RiFlashlightLine class="h-3.5 w-3.5" />
+							Auto-Schedule
+						</Button>
+						<Button size="sm" onclick={addBlock} class="h-7 gap-1 px-2 text-xs font-semibold">
+							<RiAddLine class="h-3.5 w-3.5" />
+							Add
+						</Button>
+					</div>
 				</div>
+
+				{#if showGenerator}
+					<div class="rounded-md border border-primary/50 bg-card p-3 space-y-2.5">
+						<div class="flex items-center justify-between gap-2">
+							<span class="text-[10px] font-bold uppercase tracking-widest text-primary">
+								Quick Presets
+							</span>
+							<div class="flex flex-wrap items-center gap-1">
+								{#each presets as preset}
+									<button
+										type="button"
+										onclick={() => applyPreset(preset.config)}
+										class="rounded border border-border bg-secondary/70 px-2 py-0.5 text-[10px] font-semibold text-foreground hover:border-primary hover:text-primary transition-colors cursor-pointer"
+									>
+										{preset.label}
+									</button>
+								{/each}
+							</div>
+						</div>
+
+						<div class="grid grid-cols-3 gap-2">
+							<div class="space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">Fixed (yrs)</Label>
+								<Input type="number" min="1" max="15" bind:value={autoConfig.fixedYears} />
+							</div>
+							<div class="space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">Fixed (%)</Label>
+								<Input type="number" min="0" max="25" step="0.1" bind:value={autoConfig.fixedRate} />
+							</div>
+							<div class="space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">Cap (%/yr)</Label>
+								<Input type="number" min="0" max="100" step="1" bind:value={autoConfig.fixedCapPercent} />
+							</div>
+						</div>
+
+						<div class="grid grid-cols-3 gap-2">
+							<div class="space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">Flex (%)</Label>
+								<Input type="number" min="0" max="25" step="0.1" bind:value={autoConfig.flexRate} />
+							</div>
+							<div class="space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">
+									Extra / Mo ({currencySymbol})
+								</Label>
+								<Input type="number" min="0" step="50" bind:value={autoConfig.extraMonthlyBudget} />
+							</div>
+							<div class="space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">
+									Lump ({currencySymbol})
+								</Label>
+								<Input type="number" min="0" step="1000" bind:value={autoConfig.recurringLumpSum} />
+							</div>
+						</div>
+
+						<div class="flex items-end justify-between gap-2 pt-0.5">
+							<div class="w-28 space-y-1">
+								<Label class="text-[10px] uppercase text-muted-foreground">Lump Every (yrs)</Label>
+								<Input type="number" min="1" max="15" bind:value={autoConfig.lumpSumEveryYears} />
+							</div>
+							<Button size="sm" onclick={runAutoGenerate} class="h-8 flex-1 font-semibold">
+								Generate Fixed + 1m Flex
+							</Button>
+						</div>
+					</div>
+				{/if}
 
 				<div class="space-y-2.5 lg:max-h-[calc(100vh-235px)] lg:overflow-y-auto lg:pr-1">
 					{#each blocks as block, i (block.id)}

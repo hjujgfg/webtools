@@ -395,6 +395,191 @@ export function createDefaultBlocks(): RateBlock[] {
 	];
 }
 
+export interface AutoScheduleConfig {
+	fixedYears: number;
+	fixedRate: number;
+	fixedCapPercent: number;
+	flexRate: number;
+	extraMonthlyBudget: number;
+	recurringLumpSum: number;
+	lumpSumEveryYears: number;
+}
+
+export function createDefaultAutoScheduleConfig(): AutoScheduleConfig {
+	return {
+		fixedYears: 4,
+		fixedRate: 3.6,
+		fixedCapPercent: 10,
+		flexRate: 4.5,
+		extraMonthlyBudget: 500,
+		recurringLumpSum: 10000,
+		lumpSumEveryYears: 4
+	};
+}
+
+/**
+ * Generates an optimal sequence of Fixed + 1-month Flex bridge blocks until payoff.
+ * Applies as much monthly extra as safely fits under the fixed-term annual cap,
+ * banking any monthly overflow plus recurring lump sums into the next 1-month Flex bridge.
+ */
+export function generateAutoSchedule(
+	inputs: MortgageInputs,
+	config: AutoScheduleConfig
+): RateBlock[] {
+	const propertyPrice = Math.max(0, Number(inputs.propertyPrice) || 0);
+	const initialDeposit = Math.min(propertyPrice, Math.max(0, Number(inputs.initialDeposit) || 0));
+	const termMonths = Math.max(1, Math.round((Number(inputs.termYears) || 1) * 12));
+	const loanPrincipal = Math.max(0, propertyPrice - initialDeposit);
+
+	const fixedYears = Math.max(1, Math.min(20, Math.round(Number(config.fixedYears) || 4)));
+	const fixedMonths = fixedYears * 12;
+	const fixedRate = Math.max(0, Number(config.fixedRate) || 0);
+	const fixedCapPercent = Math.max(0, Number(config.fixedCapPercent) || 0);
+	const flexRate = Math.max(0, Number(config.flexRate) || 0);
+	const extraMonthly = Math.max(0, Number(config.extraMonthlyBudget) || 0);
+	const recurringLump = Math.max(0, Number(config.recurringLumpSum) || 0);
+	const lumpIntervalMonths = Math.max(1, Math.round((Number(config.lumpSumEveryYears) || fixedYears) * 12));
+
+	if (loanPrincipal <= 0) {
+		return [
+			{
+				id: 'auto-1',
+				type: 'fixed',
+				durationValue: fixedYears,
+				durationUnit: 'years',
+				annualRate: fixedRate,
+				monthlyOverpayment: 0,
+				lumpSum: 0,
+				annualCapPercent: fixedCapPercent
+			}
+		];
+	}
+
+	const blocks: RateBlock[] = [];
+	let remainingBalance = loanPrincipal;
+	let scheduledBalance = loanPrincipal;
+	let currentMonth = 0;
+	let warChest = 0;
+	let lumpPayoutsCollected = 0;
+	let idCounter = 1;
+
+	const maxCycles = 25;
+
+	for (let cycle = 0; cycle < maxCycles && remainingBalance > 0.01; cycle++) {
+		// 1. Fixed Block
+		const remainingScheduledMonths = Math.max(1, termMonths - currentMonth);
+		const basisBalance = scheduledBalance > 0.01 ? scheduledBalance : remainingBalance;
+		const fixedBasePayment = calcMonthlyPayment(basisBalance, fixedRate, remainingScheduledMonths);
+
+		// Choose a monthly overpayment that stays within the annual cap across all years of this fixed block
+		let blockMonthlyExtra = extraMonthly;
+		if (fixedCapPercent <= 0) {
+			blockMonthlyExtra = 0;
+		} else if (extraMonthly > 0) {
+			// Simulate the block quickly to find the lowest year-start balance and clamp to cap
+			const monthlyRate = fixedRate / 100 / 12;
+			let simBal = remainingBalance;
+			let lowestYearStartBal = remainingBalance;
+			for (let m = 0; m < fixedMonths && simBal > 0.01; m++) {
+				if (m % 12 === 0 && simBal < lowestYearStartBal) {
+					lowestYearStartBal = simBal;
+				}
+				const interest = simBal * monthlyRate;
+				const basePrinc = Math.max(0, Math.min(simBal, fixedBasePayment - interest));
+				const capMonthlyAtStart = (lowestYearStartBal * (fixedCapPercent / 100)) / 12;
+				const stepExtra = Math.min(extraMonthly, capMonthlyAtStart);
+				simBal = Math.max(0, simBal - basePrinc - stepExtra);
+			}
+			const safeMonthly = Math.floor(((lowestYearStartBal * (fixedCapPercent / 100)) / 12) / 10) * 10;
+			blockMonthlyExtra = Math.max(0, Math.min(extraMonthly, safeMonthly));
+		}
+
+		blocks.push({
+			id: `auto-${idCounter++}`,
+			type: 'fixed',
+			durationValue: fixedYears,
+			durationUnit: 'years',
+			annualRate: fixedRate,
+			monthlyOverpayment: blockMonthlyExtra,
+			lumpSum: 0,
+			annualCapPercent: fixedCapPercent
+		});
+
+		// Advance simulation through this fixed block
+		const fixedMonthlyRate = fixedRate / 100 / 12;
+		const monthlyOverflow = Math.max(0, extraMonthly - blockMonthlyExtra);
+
+		for (let m = 0; m < fixedMonths && remainingBalance > 0.01; m++) {
+			currentMonth += 1;
+
+			if (scheduledBalance > 0.01) {
+				const schedInt = scheduledBalance * fixedMonthlyRate;
+				const schedPrinc = Math.max(0, fixedBasePayment - schedInt);
+				scheduledBalance = Math.max(0, scheduledBalance - schedPrinc);
+			}
+
+			const interest = remainingBalance * fixedMonthlyRate;
+			const effBase = Math.min(remainingBalance + interest, Math.max(fixedBasePayment, interest));
+			const basePrinc = Math.max(0, effBase - interest);
+			const afterBase = Math.max(0, remainingBalance - basePrinc);
+			const actualExtra = Math.min(afterBase, blockMonthlyExtra);
+			remainingBalance = Math.max(0, afterBase - actualExtra);
+
+			warChest += monthlyOverflow;
+
+			if (recurringLump > 0) {
+				const expectedPayouts = Math.floor(currentMonth / lumpIntervalMonths);
+				if (expectedPayouts > lumpPayoutsCollected) {
+					warChest += (expectedPayouts - lumpPayoutsCollected) * recurringLump;
+					lumpPayoutsCollected = expectedPayouts;
+				}
+			}
+		}
+
+		if (remainingBalance <= 0.01) break;
+
+		// 2. 1-month Flex bridge if we have accumulated lump-sum funds (or overflow) to dump
+		const dumpAmount = Math.round(warChest);
+		if (dumpAmount > 0) {
+			const flexRemSched = Math.max(1, termMonths - currentMonth);
+			const flexBasis = scheduledBalance > 0.01 ? scheduledBalance : remainingBalance;
+			const flexBasePayment = calcMonthlyPayment(flexBasis, flexRate, flexRemSched);
+
+			const cappedLump = Math.min(Math.ceil(remainingBalance), dumpAmount);
+
+			blocks.push({
+				id: `auto-${idCounter++}`,
+				type: 'flex',
+				durationValue: 1,
+				durationUnit: 'months',
+				annualRate: flexRate,
+				monthlyOverpayment: extraMonthly,
+				lumpSum: cappedLump,
+				annualCapPercent: fixedCapPercent
+			});
+
+			currentMonth += 1;
+			const flexMonthlyRate = flexRate / 100 / 12;
+			if (scheduledBalance > 0.01) {
+				const schedInt = scheduledBalance * flexMonthlyRate;
+				const schedPrinc = Math.max(0, flexBasePayment - schedInt);
+				scheduledBalance = Math.max(0, scheduledBalance - schedPrinc);
+			}
+
+			const interest = remainingBalance * flexMonthlyRate;
+			const effBase = Math.min(remainingBalance + interest, Math.max(flexBasePayment, interest));
+			const basePrinc = Math.max(0, effBase - interest);
+			const afterBase = Math.max(0, remainingBalance - basePrinc);
+			const actualExtra = Math.min(afterBase, extraMonthly + cappedLump);
+			remainingBalance = Math.max(0, afterBase - actualExtra);
+
+			warChest = 0;
+		}
+	}
+
+	return blocks;
+}
+
 export function formatMoney(value: number, currency: CurrencyCode, compact = false): string {
 	const symbol = CURRENCY_SYMBOLS[currency];
 	if (!Number.isFinite(value)) return `${symbol}0`;

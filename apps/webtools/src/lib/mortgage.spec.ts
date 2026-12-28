@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
 	calcMonthlyPayment,
+	createDefaultAutoScheduleConfig,
 	createDefaultBlocks,
 	createDefaultInputs,
+	generateAutoSchedule,
 	simulateMortgage,
 	type MortgageInputs,
 	type RateBlock
@@ -84,5 +86,43 @@ describe('mortgage simulation engine', () => {
 		expect(result.actualPayoffMonths).toBe(120);
 		expect(result.totalInterest).toBe(0);
 		expect(result.finalBreakEvenPrice).toBe(120500);
+	});
+
+	it('generates alternating Fixed + 1-month Flex bridge blocks without breaching fixed caps', () => {
+		const inputs = createDefaultInputs();
+		const config = createDefaultAutoScheduleConfig();
+		const generated = generateAutoSchedule(inputs, config);
+
+		expect(generated.length).toBeGreaterThanOrEqual(4);
+		expect(generated[0].type).toBe('fixed');
+		expect(generated[1].type).toBe('flex');
+		expect(generated[1].durationUnit).toBe('months');
+		expect(generated[1].durationValue).toBe(1);
+		expect(generated[1].lumpSum).toBe(10000);
+
+		const sim = simulateMortgage(inputs, generated);
+		expect(sim.monthsSaved).toBeGreaterThan(60);
+		expect(sim.blockSummaries.every((b) => !b.exceedsCap)).toBe(true);
+	});
+
+	it('banks excess monthly budget above fixed cap into the next 1-month flex bridge', () => {
+		const inputs = createDefaultInputs();
+		const generated = generateAutoSchedule(inputs, {
+			fixedYears: 3,
+			fixedRate: 3.6,
+			fixedCapPercent: 10,
+			flexRate: 4.5,
+			extraMonthlyBudget: 4000, // exceeds 10%/yr cap (~€3,000/mo on €360k)
+			recurringLumpSum: 0,
+			lumpSumEveryYears: 3
+		});
+
+		expect(generated[0].type).toBe('fixed');
+		expect(generated[0].monthlyOverpayment).toBeLessThan(4000);
+		expect(generated[1].type).toBe('flex');
+		expect(generated[1].lumpSum).toBeGreaterThan(0);
+
+		const sim = simulateMortgage(inputs, generated);
+		expect(sim.blockSummaries.every((b) => !b.exceedsCap)).toBe(true);
 	});
 });
