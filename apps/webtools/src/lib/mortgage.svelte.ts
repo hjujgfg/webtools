@@ -580,6 +580,201 @@ export function generateAutoSchedule(
 	return blocks;
 }
 
+export interface InvestCompareConfig {
+	expectedReturnPercent: number;
+	taxRatePercent: number;
+	propertyAppreciationPercent: number;
+	initialRent: number;
+	rentInflationPercent: number;
+}
+
+export type StrategyId = 'overpay' | 'invest' | 'rent';
+
+export interface ComparePoint {
+	month: number;
+	monthlyBudget: number;
+	monthlyRent: number;
+	propertyValue: number;
+	overpayNetWorth: number;
+	overpayPortfolioAfterTax: number;
+	overpayDebt: number;
+	investNetWorth: number;
+	investPortfolioAfterTax: number;
+	investDebt: number;
+	rentNetWorth: number;
+	rentPortfolioAfterTax: number;
+}
+
+export interface ComparisonResult {
+	points: ComparePoint[];
+	finalOverpayNetWorth: number;
+	finalInvestNetWorth: number;
+	finalRentNetWorth: number;
+	winner: StrategyId;
+	runnerUpMargin: number;
+	investKillSwitchMonth: number | null;
+	breakEvenGrossReturnPercent: number;
+	finalMonthlyRent: number;
+	totalCashCommitted: number;
+}
+
+export function createDefaultCompareConfig(): InvestCompareConfig {
+	return {
+		expectedReturnPercent: 7.0,
+		taxRatePercent: 33,
+		propertyAppreciationPercent: 3.0,
+		initialRent: 2000,
+		rentInflationPercent: 2.5
+	};
+}
+
+function afterTaxValue(balance: number, costBasis: number, taxRate: number): number {
+	const gain = Math.max(0, balance - costBasis);
+	return balance - gain * taxRate;
+}
+
+/**
+ * Apples-to-apples 3-strategy comparison over the full mortgage horizon:
+ * - Strategy A (Overpay): executes the user's rate block schedule, then invests freed-up budget after early payoff.
+ * - Strategy B (Min + Invest): pays baseline minimum mortgage and invests all leftover budget & lump sums.
+ * - Strategy C (Rent + Invest): invests the initial deposit at month 0, pays inflation-indexed rent, and invests leftovers.
+ * Every strategy commits the exact same total cash budget each month.
+ */
+export function simulateInvestmentComparison(
+	inputs: MortgageInputs,
+	simulation: SimulationResult,
+	config: InvestCompareConfig
+): ComparisonResult {
+	const propertyPrice = Math.max(0, Number(inputs.propertyPrice) || 0);
+	const initialDeposit = Math.min(propertyPrice, Math.max(0, Number(inputs.initialDeposit) || 0));
+	const horizonMonths = Math.max(1, simulation.baselinePayoffMonths, simulation.originalTermMonths);
+
+	const annualReturn = Math.max(-50, Number(config.expectedReturnPercent) || 0) / 100;
+	const monthlyReturn = Math.pow(1 + annualReturn, 1 / 12) - 1;
+	const taxRate = Math.min(1, Math.max(0, (Number(config.taxRatePercent) || 0) / 100));
+	const propAppreciation = Math.max(-20, Number(config.propertyAppreciationPercent) || 0) / 100;
+	const baseRent = Math.max(0, Number(config.initialRent) || 0);
+	const rentInflation = Math.max(0, Number(config.rentInflationPercent) || 0) / 100;
+
+	let portA = 0;
+	let basisA = 0;
+	let portB = 0;
+	let basisB = 0;
+	let portC = initialDeposit;
+	let basisC = initialDeposit;
+
+	let totalCashCommitted = initialDeposit;
+	let investKillSwitchMonth: number | null = null;
+
+	const points: ComparePoint[] = [
+		{
+			month: 0,
+			monthlyBudget: initialDeposit,
+			monthlyRent: baseRent,
+			propertyValue: propertyPrice,
+			overpayNetWorth: initialDeposit,
+			overpayPortfolioAfterTax: 0,
+			overpayDebt: simulation.loanPrincipal,
+			investNetWorth: initialDeposit,
+			investPortfolioAfterTax: 0,
+			investDebt: simulation.loanPrincipal,
+			rentNetWorth: initialDeposit,
+			rentPortfolioAfterTax: initialDeposit
+		}
+	];
+
+	let rateWeightedSum = 0;
+	let rateWeightMonths = 0;
+
+	for (let m = 1; m <= horizonMonths; m++) {
+		const actualPt = simulation.points[m];
+		const basePt = simulation.baselinePoints[m];
+
+		const actualOutflow = actualPt ? actualPt.basePayment + actualPt.overpayment : 0;
+		const baselineOutflow = basePt ? basePt.basePayment : 0;
+		const actualDebt = actualPt ? actualPt.remainingBalance : 0;
+		const baselineDebt = basePt ? basePt.remainingBalance : 0;
+
+		if (actualPt) {
+			rateWeightedSum += actualPt.annualRate;
+			rateWeightMonths += 1;
+		}
+
+		// Rent steps up once per year (standard annual indexation)
+		const yearIndex = Math.floor((m - 1) / 12);
+		const currentRent = baseRent * Math.pow(1 + rentInflation, yearIndex);
+
+		// Common monthly cash budget so all 3 strategies spend the exact same amount
+		const monthlyBudget = Math.max(actualOutflow, baselineOutflow, currentRent);
+		totalCashCommitted += monthlyBudget;
+
+		// Strategy A (Overpay): invest anything not spent on mortgage (e.g. post-payoff or when rent > mortgage)
+		const contribA = Math.max(0, monthlyBudget - actualOutflow);
+		portA = portA * (1 + monthlyReturn) + contribA;
+		basisA += contribA;
+
+		// Strategy B (Min + Invest): pay baseline minimum mortgage, invest the difference
+		const contribB = Math.max(0, monthlyBudget - baselineOutflow);
+		portB = portB * (1 + monthlyReturn) + contribB;
+		basisB += contribB;
+
+		// Strategy C (Rent + Invest): pay rent, invest the leftover
+		const contribC = Math.max(0, monthlyBudget - currentRent);
+		portC = portC * (1 + monthlyReturn) + contribC;
+		basisC += contribC;
+
+		const netPortA = afterTaxValue(portA, basisA, taxRate);
+		const netPortB = afterTaxValue(portB, basisB, taxRate);
+		const netPortC = afterTaxValue(portC, basisC, taxRate);
+
+		if (investKillSwitchMonth === null && baselineDebt > 0 && netPortB >= baselineDebt) {
+			investKillSwitchMonth = m;
+		}
+
+		const propertyValue = propertyPrice * Math.pow(1 + propAppreciation, m / 12);
+
+		points.push({
+			month: m,
+			monthlyBudget,
+			monthlyRent: currentRent,
+			propertyValue,
+			overpayNetWorth: propertyValue - actualDebt + netPortA,
+			overpayPortfolioAfterTax: netPortA,
+			overpayDebt: actualDebt,
+			investNetWorth: propertyValue - baselineDebt + netPortB,
+			investPortfolioAfterTax: netPortB,
+			investDebt: baselineDebt,
+			rentNetWorth: netPortC,
+			rentPortfolioAfterTax: netPortC
+		});
+	}
+
+	const last = points[points.length - 1];
+	const ranked: { id: StrategyId; val: number }[] = [
+		{ id: 'overpay', val: last.overpayNetWorth },
+		{ id: 'invest', val: last.investNetWorth },
+		{ id: 'rent', val: last.rentNetWorth }
+	];
+	ranked.sort((a, b) => b.val - a.val);
+
+	const avgMortgageRate = rateWeightMonths > 0 ? rateWeightedSum / rateWeightMonths : 3.6;
+	const breakEvenGrossReturnPercent =
+		taxRate < 0.99 ? avgMortgageRate / (1 - taxRate) : avgMortgageRate;
+
+	return {
+		points,
+		finalOverpayNetWorth: last.overpayNetWorth,
+		finalInvestNetWorth: last.investNetWorth,
+		finalRentNetWorth: last.rentNetWorth,
+		winner: ranked[0].id,
+		runnerUpMargin: ranked[0].val - ranked[1].val,
+		investKillSwitchMonth,
+		breakEvenGrossReturnPercent,
+		finalMonthlyRent: last.monthlyRent,
+		totalCashCommitted
+	};
+}
+
 export function formatMoney(value: number, currency: CurrencyCode, compact = false): string {
 	const symbol = CURRENCY_SYMBOLS[currency];
 	if (!Number.isFinite(value)) return `${symbol}0`;

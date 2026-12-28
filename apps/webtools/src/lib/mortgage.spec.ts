@@ -3,8 +3,10 @@ import {
 	calcMonthlyPayment,
 	createDefaultAutoScheduleConfig,
 	createDefaultBlocks,
+	createDefaultCompareConfig,
 	createDefaultInputs,
 	generateAutoSchedule,
+	simulateInvestmentComparison,
 	simulateMortgage,
 	type MortgageInputs,
 	type RateBlock
@@ -124,5 +126,37 @@ describe('mortgage simulation engine', () => {
 
 		const sim = simulateMortgage(inputs, generated);
 		expect(sim.blockSummaries.every((b) => !b.exceedsCap)).toBe(true);
+	});
+
+	it('shows Overpay beating Min+Invest when after-tax investment return is below mortgage rate', () => {
+		const inputs = createDefaultInputs();
+		const blocks = createDefaultBlocks();
+		const sim = simulateMortgage(inputs, blocks);
+		const cmp = simulateInvestmentComparison(inputs, sim, {
+			...createDefaultCompareConfig(),
+			expectedReturnPercent: 2.0,
+			taxRatePercent: 33
+		});
+
+		expect(cmp.finalOverpayNetWorth).toBeGreaterThan(cmp.finalInvestNetWorth);
+	});
+
+	it('shows Min+Invest beating Overpay at high investment returns and tracks rent inflation', () => {
+		const inputs = createDefaultInputs();
+		const blocks = createDefaultBlocks();
+		const sim = simulateMortgage(inputs, blocks);
+		const cmp = simulateInvestmentComparison(inputs, sim, {
+			expectedReturnPercent: 10.0,
+			taxRatePercent: 20,
+			propertyAppreciationPercent: 3.0,
+			initialRent: 2000,
+			rentInflationPercent: 3.0
+		});
+
+		expect(cmp.finalInvestNetWorth).toBeGreaterThan(cmp.finalOverpayNetWorth);
+		expect(cmp.investKillSwitchMonth).not.toBeNull();
+		// Rent should step up annually over 30 years
+		expect(cmp.finalMonthlyRent).toBeGreaterThan(2000 * Math.pow(1.03, 28));
+		expect(cmp.points[0].rentNetWorth).toBe(inputs.initialDeposit);
 	});
 });

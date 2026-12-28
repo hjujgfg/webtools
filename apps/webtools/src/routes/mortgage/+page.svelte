@@ -5,19 +5,24 @@
 	import * as Card from '$lib/components/ui/card';
 	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 	import MortgageChart from '$lib/components/mortgage/MortgageChart.svelte';
+	import CompareChart from '$lib/components/mortgage/CompareChart.svelte';
 	import {
 		CURRENCY_SYMBOLS,
 		createDefaultAutoScheduleConfig,
 		createDefaultBlocks,
+		createDefaultCompareConfig,
 		createDefaultInputs,
 		formatMoney,
 		formatMonths,
 		generateAutoSchedule,
+		simulateInvestmentComparison,
 		simulateMortgage,
 		type AutoScheduleConfig,
 		type CurrencyCode,
+		type InvestCompareConfig,
 		type MortgageInputs,
-		type RateBlock
+		type RateBlock,
+		type StrategyId
 	} from '$lib/mortgage.svelte';
 	import {
 		RiAddLine,
@@ -29,12 +34,14 @@
 		RiFlashlightLine
 	} from 'remixicon-svelte';
 
+	let viewMode = $state<'schedule' | 'compare'>('schedule');
 	let inputs = $state<MortgageInputs>(createDefaultInputs());
 	let blocks = $state<RateBlock[]>(createDefaultBlocks());
 	let nextId = $state(5);
 	let hoveredBlockId = $state<string | null>(null);
 	let showGenerator = $state(false);
 	let autoConfig = $state<AutoScheduleConfig>(createDefaultAutoScheduleConfig());
+	let compareConfig = $state<InvestCompareConfig>(createDefaultCompareConfig());
 
 	const presets: { label: string; config: Partial<AutoScheduleConfig> }[] = [
 		{
@@ -64,6 +71,13 @@
 	}
 
 	const result = $derived(simulateMortgage(inputs, blocks));
+	const comparison = $derived(simulateInvestmentComparison(inputs, result, compareConfig));
+
+	const STRATEGY_LABELS: Record<StrategyId, string> = {
+		overpay: 'Overpay Mortgage',
+		invest: 'Min + Invest',
+		rent: 'Rent + Invest'
+	};
 
 	const ltvPercent = $derived(
 		inputs.propertyPrice > 0
@@ -108,6 +122,7 @@
 		inputs = createDefaultInputs();
 		blocks = createDefaultBlocks();
 		autoConfig = createDefaultAutoScheduleConfig();
+		compareConfig = createDefaultCompareConfig();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -120,6 +135,10 @@
 		if (e.key === 'g') {
 			e.preventDefault();
 			showGenerator = !showGenerator;
+		}
+		if (e.key === 'v') {
+			e.preventDefault();
+			viewMode = viewMode === 'schedule' ? 'compare' : 'schedule';
 		}
 		if (e.key === 'r') {
 			e.preventDefault();
@@ -138,6 +157,7 @@
 
 <HelpMenu
 	shortcuts={[
+		{ key: 'v', label: 'Switch Schedule / Invest' },
 		{ key: 'g', label: 'Toggle Auto-Schedule' },
 		{ key: 'a', label: 'Add Rate Block' },
 		{ key: 'r', label: 'Reset Scenario' }
@@ -160,7 +180,30 @@
 				</div>
 			</div>
 
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<div class="flex items-center rounded border border-border bg-card p-0.5 text-xs">
+					<button
+						type="button"
+						onclick={() => (viewMode = 'schedule')}
+						class="rounded-sm px-2.5 py-1 font-semibold transition-colors cursor-pointer {viewMode ===
+						'schedule'
+							? 'bg-primary text-primary-foreground'
+							: 'text-muted-foreground hover:text-foreground'}"
+					>
+						Schedule
+					</button>
+					<button
+						type="button"
+						onclick={() => (viewMode = 'compare')}
+						class="rounded-sm px-2.5 py-1 font-semibold transition-colors cursor-pointer {viewMode ===
+						'compare'
+							? 'bg-primary text-primary-foreground'
+							: 'text-muted-foreground hover:text-foreground'}"
+					>
+						Overpay vs. Invest
+					</button>
+				</div>
+
 				<div class="flex items-center rounded border border-border bg-card p-0.5 text-xs">
 					{#each currencies as code}
 						<button
@@ -527,88 +570,238 @@
 
 			<!-- Right Column: Telemetry KPIs + Graph -->
 			<section class="space-y-4">
-				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-					<Card.Root class="gap-1 py-3">
-						<Card.Header class="px-3 pb-0">
-							<Card.Description class="text-[10px] uppercase tracking-wider">
-								Payoff Term
-							</Card.Description>
-						</Card.Header>
-						<Card.Content class="px-3">
-							<div class="text-xl font-bold tabular-nums text-foreground">
-								{formatMonths(result.actualPayoffMonths)}
-							</div>
-							<div class="text-[11px] font-semibold tabular-nums text-primary">
-								{#if result.monthsSaved > 0}
-									{formatMonths(result.monthsSaved)} saved
-								{:else}
-									Full {inputs.termYears}y term
-								{/if}
-							</div>
-						</Card.Content>
-					</Card.Root>
+				{#if viewMode === 'schedule'}
+					<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Payoff Term
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-foreground">
+									{formatMonths(result.actualPayoffMonths)}
+								</div>
+								<div class="text-[11px] font-semibold tabular-nums text-primary">
+									{#if result.monthsSaved > 0}
+										{formatMonths(result.monthsSaved)} saved
+									{:else}
+										Full {inputs.termYears}y term
+									{/if}
+								</div>
+							</Card.Content>
+						</Card.Root>
 
-					<Card.Root class="gap-1 py-3">
-						<Card.Header class="px-3 pb-0">
-							<Card.Description class="text-[10px] uppercase tracking-wider">
-								Total Interest
-							</Card.Description>
-						</Card.Header>
-						<Card.Content class="px-3">
-							<div class="text-xl font-bold tabular-nums text-foreground">
-								{formatMoney(result.totalInterest, inputs.currency, true)}
-							</div>
-							<div class="text-[11px] font-semibold tabular-nums text-primary">
-								{#if result.interestSaved > 0}
-									{formatMoney(result.interestSaved, inputs.currency, true)} saved
-								{:else}
-									No overpayments
-								{/if}
-							</div>
-						</Card.Content>
-					</Card.Root>
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Total Interest
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-foreground">
+									{formatMoney(result.totalInterest, inputs.currency, true)}
+								</div>
+								<div class="text-[11px] font-semibold tabular-nums text-primary">
+									{#if result.interestSaved > 0}
+										{formatMoney(result.interestSaved, inputs.currency, true)} saved
+									{:else}
+										No overpayments
+									{/if}
+								</div>
+							</Card.Content>
+						</Card.Root>
 
-					<Card.Root class="gap-1 py-3">
-						<Card.Header class="px-3 pb-0">
-							<Card.Description class="text-[10px] uppercase tracking-wider">
-								Total Paid
-							</Card.Description>
-						</Card.Header>
-						<Card.Content class="px-3">
-							<div class="text-xl font-bold tabular-nums text-foreground">
-								{formatMoney(result.totalPaid, inputs.currency, true)}
-							</div>
-							<div class="text-[11px] tabular-nums text-muted-foreground">
-								Loan {formatMoney(result.loanPrincipal, inputs.currency, true)}
-							</div>
-						</Card.Content>
-					</Card.Root>
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Total Paid
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-foreground">
+									{formatMoney(result.totalPaid, inputs.currency, true)}
+								</div>
+								<div class="text-[11px] tabular-nums text-muted-foreground">
+									Loan {formatMoney(result.loanPrincipal, inputs.currency, true)}
+								</div>
+							</Card.Content>
+						</Card.Root>
 
-					<Card.Root class="gap-1 py-3">
-						<Card.Header class="px-3 pb-0">
-							<Card.Description class="text-[10px] uppercase tracking-wider">
-								Final Break-Even
-							</Card.Description>
-						</Card.Header>
-						<Card.Content class="px-3">
-							<div class="text-xl font-bold tabular-nums text-[#F59E0B]">
-								{formatMoney(result.finalBreakEvenPrice, inputs.currency, true)}
-							</div>
-							<div class="text-[11px] font-semibold tabular-nums text-destructive">
-								Overpaid {formatMoney(result.totalInterest + inputs.cancellationFee, inputs.currency, true)}
-							</div>
-						</Card.Content>
-					</Card.Root>
-				</div>
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Final Break-Even
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-[#F59E0B]">
+									{formatMoney(result.finalBreakEvenPrice, inputs.currency, true)}
+								</div>
+								<div class="text-[11px] font-semibold tabular-nums text-destructive">
+									Overpaid {formatMoney(result.totalInterest + inputs.cancellationFee, inputs.currency, true)}
+								</div>
+							</Card.Content>
+						</Card.Root>
+					</div>
 
-				<Card.Root class="p-4">
-					<MortgageChart
-						{result}
-						currency={inputs.currency}
-						propertyPrice={inputs.propertyPrice}
-						highlightedBlockId={hoveredBlockId}
-					/>
-				</Card.Root>
+					<Card.Root class="p-4">
+						<MortgageChart
+							{result}
+							currency={inputs.currency}
+							propertyPrice={inputs.propertyPrice}
+							highlightedBlockId={hoveredBlockId}
+						/>
+					</Card.Root>
+				{:else}
+					<!-- Market & Rent Assumptions -->
+					<div class="grid grid-cols-2 gap-2.5 rounded-md border border-border bg-card p-3 sm:grid-cols-5">
+						<div class="space-y-1">
+							<Label class="text-[10px] uppercase tracking-wider text-muted-foreground">
+								Invest Return (%)
+							</Label>
+							<Input
+								type="number"
+								min="-10"
+								max="25"
+								step="0.5"
+								bind:value={compareConfig.expectedReturnPercent}
+							/>
+						</div>
+
+						<div class="space-y-1">
+							<Label class="text-[10px] uppercase tracking-wider text-muted-foreground">
+								Gains Tax (%)
+							</Label>
+							<Input
+								type="number"
+								min="0"
+								max="60"
+								step="1"
+								bind:value={compareConfig.taxRatePercent}
+							/>
+						</div>
+
+						<div class="space-y-1">
+							<Label class="text-[10px] uppercase tracking-wider text-muted-foreground">
+								Home Growth (%)
+							</Label>
+							<Input
+								type="number"
+								min="-10"
+								max="15"
+								step="0.5"
+								bind:value={compareConfig.propertyAppreciationPercent}
+							/>
+						</div>
+
+						<div class="space-y-1">
+							<Label class="text-[10px] uppercase tracking-wider text-muted-foreground">
+								Initial Rent ({currencySymbol})
+							</Label>
+							<Input
+								type="number"
+								min="0"
+								step="100"
+								bind:value={compareConfig.initialRent}
+							/>
+						</div>
+
+						<div class="space-y-1">
+							<Label class="text-[10px] uppercase tracking-wider text-muted-foreground">
+								Rent Infl. (%/yr)
+							</Label>
+							<Input
+								type="number"
+								min="0"
+								max="15"
+								step="0.5"
+								bind:value={compareConfig.rentInflationPercent}
+							/>
+						</div>
+					</div>
+
+					<!-- Comparison KPI Strip -->
+					<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+						<Card.Root class="gap-1 py-3 border-primary/50">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Winner @ Yr {inputs.termYears}
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div
+									class="text-base font-bold leading-tight {comparison.winner === 'overpay'
+										? 'text-[#FF5500]'
+										: comparison.winner === 'invest'
+											? 'text-[#F59E0B]'
+											: 'text-[#38BDF8]'}"
+								>
+									{STRATEGY_LABELS[comparison.winner]}
+								</div>
+								<div class="text-[11px] font-semibold tabular-nums text-foreground">
+									+{formatMoney(comparison.runnerUpMargin, inputs.currency, true)} lead
+								</div>
+							</Card.Content>
+						</Card.Root>
+
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Overpay Net Worth
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-[#FF5500]">
+									{formatMoney(comparison.finalOverpayNetWorth, inputs.currency, true)}
+								</div>
+								<div class="text-[11px] tabular-nums text-muted-foreground">
+									Beat rate &gt; {comparison.breakEvenGrossReturnPercent.toFixed(1)}% gross
+								</div>
+							</Card.Content>
+						</Card.Root>
+
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Min + Invest
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-[#F59E0B]">
+									{formatMoney(comparison.finalInvestNetWorth, inputs.currency, true)}
+								</div>
+								<div class="text-[11px] tabular-nums text-muted-foreground">
+									{#if comparison.investKillSwitchMonth !== null}
+										Can clear @ {formatMonths(comparison.investKillSwitchMonth)}
+									{:else}
+										No early clear
+									{/if}
+								</div>
+							</Card.Content>
+						</Card.Root>
+
+						<Card.Root class="gap-1 py-3">
+							<Card.Header class="px-3 pb-0">
+								<Card.Description class="text-[10px] uppercase tracking-wider">
+									Rent + Invest
+								</Card.Description>
+							</Card.Header>
+							<Card.Content class="px-3">
+								<div class="text-xl font-bold tabular-nums text-[#38BDF8]">
+									{formatMoney(comparison.finalRentNetWorth, inputs.currency, true)}
+								</div>
+								<div class="text-[11px] tabular-nums text-muted-foreground">
+									End rent {formatMoney(comparison.finalMonthlyRent, inputs.currency)}/mo
+								</div>
+							</Card.Content>
+						</Card.Root>
+					</div>
+
+					<Card.Root class="p-4">
+						<CompareChart {comparison} currency={inputs.currency} />
+					</Card.Root>
+				{/if}
 			</section>
 		</div>
 	</div>
