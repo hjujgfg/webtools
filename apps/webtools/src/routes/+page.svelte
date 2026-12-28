@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Card from '$lib/components/ui/card';
-	import { RiTimerLine, RiArrowRightLine, RiToolsFill, RiImageLine } from 'remixicon-svelte';
+	import { RiTimerLine, RiArrowRightLine, RiToolsFill, RiImageLine, RiBankLine } from 'remixicon-svelte';
 	import { Button } from '$lib/components/ui/button';
 	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
 
@@ -17,6 +17,13 @@
 			description: 'Turn your images into dynamic, animated ASCII art screensavers.',
 			icon: RiImageLine,
 			href: '/ascii',
+			status: 'ready'
+		},
+		{
+			title: 'Mortgage Planner',
+			description: 'Model fixed & flex rate blocks, lump-sum overpayments, and early exit break-even.',
+			icon: RiBankLine,
+			href: '/mortgage',
 			status: 'ready'
 		},
 		{

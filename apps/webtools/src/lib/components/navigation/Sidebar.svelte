@@ -8,7 +8,8 @@
 		RiGithubFill,
 		RiSettings4Line,
 		RiCloseLine,
-		RiImageLine
+		RiImageLine,
+		RiBankLine
 	} from 'remixicon-svelte';
 	import { page } from '$app/state';
 	import { fade, fly } from 'svelte/transition';
@@ -21,6 +22,7 @@
 		{ title: 'Dashboard', href: '/', icon: RiLayoutMasonryLine, shortcut: 'd' },
 		{ title: 'Focus Timer', href: '/timer', icon: RiTimerLine, shortcut: 'f' },
 		{ title: 'ASCII Screensaver', href: '/ascii', icon: RiImageLine, shortcut: 'a' },
+		{ title: 'Mortgage Planner', href: '/mortgage', icon: RiBankLine, shortcut: 'm' },
 	];
 
 	const plannedItems = [

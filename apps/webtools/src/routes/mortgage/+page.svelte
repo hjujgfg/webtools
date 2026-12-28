@@ -1,0 +1,483 @@
+<script lang="ts">
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import * as Card from '$lib/components/ui/card';
+	import HelpMenu from '$lib/components/navigation/HelpMenu.svelte';
+	import MortgageChart from '$lib/components/mortgage/MortgageChart.svelte';
+	import {
+		CURRENCY_SYMBOLS,
+		createDefaultBlocks,
+		createDefaultInputs,
+		formatMoney,
+		formatMonths,
+		simulateMortgage,
+		type CurrencyCode,
+		type MortgageInputs,
+		type RateBlock
+	} from '$lib/mortgage.svelte';
+	import {
+		RiAddLine,
+		RiAlertLine,
+		RiArrowDownSLine,
+		RiArrowUpSLine,
+		RiBankLine,
+		RiDeleteBin6Line
+	} from 'remixicon-svelte';
+
+	let inputs = $state<MortgageInputs>(createDefaultInputs());
+	let blocks = $state<RateBlock[]>(createDefaultBlocks());
+	let nextId = $state(5);
+
+	const result = $derived(simulateMortgage(inputs, blocks));
+
+	const ltvPercent = $derived(
+		inputs.propertyPrice > 0
+			? Math.round((result.loanPrincipal / inputs.propertyPrice) * 100)
+			: 0
+	);
+
+	const currencySymbol = $derived(CURRENCY_SYMBOLS[inputs.currency]);
+
+	function addBlock() {
+		const prev = blocks[blocks.length - 1];
+		const nextType = prev?.type === 'fixed' ? 'flex' : 'fixed';
+		blocks = [
+			...blocks,
+			{
+				id: `block-${nextId++}`,
+				type: nextType,
+				durationValue: nextType === 'fixed' ? 3 : 1,
+				durationUnit: nextType === 'fixed' ? 'years' : 'months',
+				annualRate: nextType === 'fixed' ? 3.5 : 4.5,
+				monthlyOverpayment: 0,
+				lumpSum: 0,
+				annualCapPercent: 10
+			}
+		];
+	}
+
+	function removeBlock(index: number) {
+		if (blocks.length <= 1) return;
+		blocks = blocks.filter((_, i) => i !== index);
+	}
+
+	function moveBlock(index: number, delta: -1 | 1) {
+		const target = index + delta;
+		if (target < 0 || target >= blocks.length) return;
+		const copy = [...blocks];
+		[copy[index], copy[target]] = [copy[target], copy[index]];
+		blocks = copy;
+	}
+
+	function resetScenario() {
+		inputs = createDefaultInputs();
+		blocks = createDefaultBlocks();
+	}
+
+	function handleKeydown(e: KeyboardEvent) {
+		const target = e.target as HTMLElement;
+		if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+		if (e.key === 'a') {
+			e.preventDefault();
+			addBlock();
+		}
+		if (e.key === 'r') {
+			e.preventDefault();
+			resetScenario();
+		}
+	}
+
+	const currencies: CurrencyCode[] = ['EUR', 'GBP', 'USD'];
+</script>
+
+<svelte:head>
+	<title>Mortgage Planner — Webtools</title>
+</svelte:head>
+
+<svelte:window onkeydown={handleKeydown} />
+
+<HelpMenu
+	shortcuts={[
+		{ key: 'a', label: 'Add Rate Block' },
+		{ key: 'r', label: 'Reset Scenario' }
+	]}
+/>
+
+<div class="min-h-screen bg-background text-foreground px-4 py-6 pl-16 sm:px-8 sm:pl-20">
+	<div class="mx-auto max-w-7xl space-y-4">
+		<!-- Header Bar -->
+		<header class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+			<div class="flex items-center gap-2.5">
+				<div class="rounded bg-primary p-1.5 text-primary-foreground">
+					<RiBankLine class="h-5 w-5" />
+				</div>
+				<div>
+					<h1 class="text-xl font-bold tracking-tight sm:text-2xl">Mortgage Planner</h1>
+					<p class="text-xs text-muted-foreground">
+						Fixed &amp; flex rate blocks · overpayment term reduction · early exit break-even
+					</p>
+				</div>
+			</div>
+
+			<div class="flex items-center gap-2">
+				<div class="flex items-center rounded border border-border bg-card p-0.5 text-xs">
+					{#each currencies as code}
+						<button
+							type="button"
+							onclick={() => (inputs.currency = code)}
+							class="rounded-sm px-2 py-1 font-mono font-semibold transition-colors cursor-pointer {inputs.currency ===
+							code
+								? 'bg-primary text-primary-foreground'
+								: 'text-muted-foreground hover:text-foreground'}"
+						>
+							{CURRENCY_SYMBOLS[code]}
+						</button>
+					{/each}
+				</div>
+
+				<Button variant="outline" size="sm" onclick={resetScenario}>Reset</Button>
+			</div>
+		</header>
+
+		<!-- Compact Global Parameters -->
+		<section class="grid grid-cols-2 gap-3 rounded-md border border-border bg-card p-3 sm:grid-cols-4">
+			<div class="space-y-1">
+				<Label for="property-price" class="text-[11px] uppercase tracking-wider text-muted-foreground">
+					Property Price ({currencySymbol})
+				</Label>
+				<Input
+					id="property-price"
+					type="number"
+					min="1000"
+					step="5000"
+					bind:value={inputs.propertyPrice}
+				/>
+			</div>
+
+			<div class="space-y-1">
+				<div class="flex items-center justify-between">
+					<Label for="initial-deposit" class="text-[11px] uppercase tracking-wider text-muted-foreground">
+						Deposit ({currencySymbol})
+					</Label>
+					<span class="text-[10px] font-semibold text-primary">LTV {ltvPercent}%</span>
+				</div>
+				<Input
+					id="initial-deposit"
+					type="number"
+					min="0"
+					step="1000"
+					bind:value={inputs.initialDeposit}
+				/>
+			</div>
+
+			<div class="space-y-1">
+				<Label for="term-years" class="text-[11px] uppercase tracking-wider text-muted-foreground">
+					Term (Years)
+				</Label>
+				<Input
+					id="term-years"
+					type="number"
+					min="1"
+					max="45"
+					step="1"
+					bind:value={inputs.termYears}
+				/>
+			</div>
+
+			<div class="space-y-1">
+				<Label for="cancel-fee" class="text-[11px] uppercase tracking-wider text-muted-foreground">
+					Exit / Cancel Fee ({currencySymbol})
+				</Label>
+				<Input
+					id="cancel-fee"
+					type="number"
+					min="0"
+					step="250"
+					bind:value={inputs.cancellationFee}
+				/>
+			</div>
+		</section>
+
+		<!-- Main Split Workspace: Rate Block Cards (left) + KPIs & Graph (right) -->
+		<div class="grid gap-4 lg:grid-cols-[380px_1fr] lg:items-start">
+			<!-- Left Column: Rate Block Cards -->
+			<section class="space-y-2.5">
+				<div class="flex items-center justify-between">
+					<h2 class="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+						Rate Schedule Blocks ({blocks.length})
+					</h2>
+					<Button size="sm" onclick={addBlock} class="h-7 gap-1 px-2.5 text-xs font-semibold">
+						<RiAddLine class="h-3.5 w-3.5" />
+						Add Block
+					</Button>
+				</div>
+
+				<div class="space-y-2.5 lg:max-h-[calc(100vh-235px)] lg:overflow-y-auto lg:pr-1">
+					{#each blocks as block, i (block.id)}
+						{@const summary = result.blockSummaries[i]}
+						{@const isLast = i === blocks.length - 1}
+						<div
+							class="rounded-md border bg-card p-3 transition-colors {summary?.exceedsCap
+								? 'border-destructive/70'
+								: summary?.unused
+									? 'border-border/50 opacity-60'
+									: 'border-border hover:border-primary/40'}"
+						>
+							<!-- Card Header -->
+							<div class="mb-2.5 flex items-center justify-between gap-2">
+								<div class="flex items-center gap-2 min-w-0">
+									<span class="text-xs font-bold text-muted-foreground">#{i + 1}</span>
+									<div class="inline-flex rounded border border-border bg-background p-0.5 text-[10px] font-bold">
+										<button
+											type="button"
+											onclick={() => (block.type = 'fixed')}
+											class="rounded-xs px-2 py-0.5 transition-colors cursor-pointer {block.type === 'fixed'
+												? 'bg-primary text-primary-foreground'
+												: 'text-muted-foreground hover:text-foreground'}"
+										>
+											FIXED
+										</button>
+										<button
+											type="button"
+											onclick={() => (block.type = 'flex')}
+											class="rounded-xs px-2 py-0.5 transition-colors cursor-pointer {block.type === 'flex'
+												? 'bg-warning text-warning-foreground'
+												: 'text-muted-foreground hover:text-foreground'}"
+										>
+											FLEX
+										</button>
+									</div>
+
+									{#if summary && !summary.unused}
+										<span class="truncate text-[10px] text-muted-foreground tabular-nums">
+											M{summary.startMonth}{summary.endMonth > summary.startMonth
+												? `–${summary.endMonth}`
+												: ''}
+										</span>
+									{:else}
+										<span class="text-[10px] text-muted-foreground">Paid off prior</span>
+									{/if}
+								</div>
+
+								<div class="flex items-center gap-0.5">
+									<button
+										type="button"
+										onclick={() => moveBlock(i, -1)}
+										disabled={i === 0}
+										aria-label="Move block up"
+										class="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30 cursor-pointer"
+									>
+										<RiArrowUpSLine class="h-3.5 w-3.5" />
+									</button>
+									<button
+										type="button"
+										onclick={() => moveBlock(i, 1)}
+										disabled={isLast}
+										aria-label="Move block down"
+										class="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30 cursor-pointer"
+									>
+										<RiArrowDownSLine class="h-3.5 w-3.5" />
+									</button>
+									<button
+										type="button"
+										onclick={() => removeBlock(i)}
+										disabled={blocks.length <= 1}
+										aria-label="Delete block"
+										class="rounded p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive disabled:opacity-30 cursor-pointer"
+									>
+										<RiDeleteBin6Line class="h-3.5 w-3.5" />
+									</button>
+								</div>
+							</div>
+
+							<!-- Row 1: Duration, Rate, Computed Monthly Payment -->
+							<div class="grid grid-cols-3 gap-2">
+								<div class="space-y-1">
+									<div class="flex items-center justify-between">
+										<Label class="text-[10px] uppercase text-muted-foreground">Duration</Label>
+										<button
+											type="button"
+											onclick={() =>
+												(block.durationUnit = block.durationUnit === 'years' ? 'months' : 'years')}
+											class="text-[10px] font-bold uppercase text-primary hover:underline cursor-pointer"
+										>
+											{block.durationUnit === 'years' ? 'yrs' : 'mos'}
+										</button>
+									</div>
+									<Input
+										type="number"
+										min="1"
+										max={block.durationUnit === 'years' ? 45 : 540}
+										bind:value={block.durationValue}
+									/>
+								</div>
+
+								<div class="space-y-1">
+									<Label class="text-[10px] uppercase text-muted-foreground">Rate (%)</Label>
+									<Input
+										type="number"
+										min="0"
+										max="25"
+										step="0.1"
+										bind:value={block.annualRate}
+									/>
+								</div>
+
+								<div class="space-y-1">
+									<span class="block text-[10px] uppercase text-muted-foreground">Base / Mo</span>
+									<div class="flex h-8 items-center rounded-none border border-border/60 bg-background/60 px-2 text-xs font-semibold tabular-nums text-foreground">
+										{summary && !summary.unused
+											? formatMoney(summary.baseMonthlyPayment, inputs.currency)
+											: '—'}
+									</div>
+								</div>
+							</div>
+
+							<!-- Row 2: Monthly Overpayment, Lump Sum, Cap (if Fixed) -->
+							<div class="mt-2 grid gap-2 {block.type === 'fixed' ? 'grid-cols-3' : 'grid-cols-2'}">
+								<div class="space-y-1">
+									<Label class="text-[10px] uppercase text-muted-foreground">
+										Extra / Mo ({currencySymbol})
+									</Label>
+									<Input
+										type="number"
+										min="0"
+										step="50"
+										bind:value={block.monthlyOverpayment}
+									/>
+								</div>
+
+								<div class="space-y-1">
+									<Label class="text-[10px] uppercase text-muted-foreground">
+										Lump Sum ({currencySymbol})
+									</Label>
+									<Input
+										type="number"
+										min="0"
+										step="1000"
+										bind:value={block.lumpSum}
+									/>
+								</div>
+
+								{#if block.type === 'fixed'}
+									<div class="space-y-1">
+										<Label class="text-[10px] uppercase text-muted-foreground">Cap (%/yr)</Label>
+										<Input
+											type="number"
+											min="0"
+											max="100"
+											step="1"
+											bind:value={block.annualCapPercent}
+										/>
+									</div>
+								{/if}
+							</div>
+
+							{#if summary?.exceedsCap}
+								<div class="mt-2 flex items-center gap-1.5 rounded bg-destructive/15 px-2 py-1 text-[11px] text-destructive">
+									<RiAlertLine class="h-3.5 w-3.5 shrink-0" />
+									<span>
+										Over {block.annualCapPercent}%/yr fixed cap ({formatMoney(
+											summary.maxYearlyOverpayment,
+											inputs.currency
+										)} vs {formatMoney(summary.maxCapAllowance, inputs.currency)}/yr)
+									</span>
+								</div>
+							{:else if isLast}
+								<p class="mt-1.5 text-[10px] text-muted-foreground">
+									Final block carries forward at {block.annualRate}% until payoff.
+								</p>
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</section>
+
+			<!-- Right Column: Telemetry KPIs + Graph -->
+			<section class="space-y-4">
+				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+					<Card.Root class="gap-1 py-3">
+						<Card.Header class="px-3 pb-0">
+							<Card.Description class="text-[10px] uppercase tracking-wider">
+								Payoff Term
+							</Card.Description>
+						</Card.Header>
+						<Card.Content class="px-3">
+							<div class="text-xl font-bold tabular-nums text-foreground">
+								{formatMonths(result.actualPayoffMonths)}
+							</div>
+							<div class="text-[11px] font-semibold tabular-nums text-primary">
+								{#if result.monthsSaved > 0}
+									-{formatMonths(result.monthsSaved)} saved
+								{:else}
+									Full {inputs.termYears}y term
+								{/if}
+							</div>
+						</Card.Content>
+					</Card.Root>
+
+					<Card.Root class="gap-1 py-3">
+						<Card.Header class="px-3 pb-0">
+							<Card.Description class="text-[10px] uppercase tracking-wider">
+								Total Interest
+							</Card.Description>
+						</Card.Header>
+						<Card.Content class="px-3">
+							<div class="text-xl font-bold tabular-nums text-foreground">
+								{formatMoney(result.totalInterest, inputs.currency, true)}
+							</div>
+							<div class="text-[11px] font-semibold tabular-nums text-primary">
+								{#if result.interestSaved > 0}
+									-{formatMoney(result.interestSaved, inputs.currency, true)} saved
+								{:else}
+									No overpayments
+								{/if}
+							</div>
+						</Card.Content>
+					</Card.Root>
+
+					<Card.Root class="gap-1 py-3">
+						<Card.Header class="px-3 pb-0">
+							<Card.Description class="text-[10px] uppercase tracking-wider">
+								Total Paid
+							</Card.Description>
+						</Card.Header>
+						<Card.Content class="px-3">
+							<div class="text-xl font-bold tabular-nums text-foreground">
+								{formatMoney(result.totalPaid, inputs.currency, true)}
+							</div>
+							<div class="text-[11px] tabular-nums text-muted-foreground">
+								Loan {formatMoney(result.loanPrincipal, inputs.currency, true)}
+							</div>
+						</Card.Content>
+					</Card.Root>
+
+					<Card.Root class="gap-1 py-3">
+						<Card.Header class="px-3 pb-0">
+							<Card.Description class="text-[10px] uppercase tracking-wider">
+								Final Break-Even
+							</Card.Description>
+						</Card.Header>
+						<Card.Content class="px-3">
+							<div class="text-xl font-bold tabular-nums text-[#F59E0B]">
+								{formatMoney(result.finalBreakEvenPrice, inputs.currency, true)}
+							</div>
+							<div class="text-[11px] font-semibold tabular-nums text-destructive">
+								Lost {formatMoney(result.totalInterest + inputs.cancellationFee, inputs.currency, true)}
+							</div>
+						</Card.Content>
+					</Card.Root>
+				</div>
+
+				<Card.Root class="p-4">
+					<MortgageChart
+						{result}
+						currency={inputs.currency}
+						propertyPrice={inputs.propertyPrice}
+					/>
+				</Card.Root>
+			</section>
+		</div>
+	</div>
+</div>
