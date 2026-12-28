@@ -326,10 +326,10 @@
 
 								<div class="space-y-1">
 									<span class="block text-[10px] uppercase text-muted-foreground">Base / Mo</span>
-									<div class="flex h-8 items-center rounded-none border border-border/60 bg-background/60 px-2 text-xs font-semibold tabular-nums text-foreground">
+									<div class="flex h-8 items-center rounded-none border border-border/60 bg-background/60 px-2 text-xs font-semibold tabular-nums {summary && !summary.unused ? 'text-foreground' : 'text-muted-foreground'}">
 										{summary && !summary.unused
 											? formatMoney(summary.baseMonthlyPayment, inputs.currency)
-											: '—'}
+											: 'Paid off'}
 									</div>
 								</div>
 							</div>

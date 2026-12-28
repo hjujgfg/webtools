@@ -385,7 +385,7 @@ export function createDefaultBlocks(): RateBlock[] {
 		{
 			id: 'block-4',
 			type: 'flex',
-			durationValue: 21,
+			durationValue: 5,
 			durationUnit: 'years',
 			annualRate: 4.5,
 			monthlyOverpayment: 0,
